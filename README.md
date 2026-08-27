@@ -1,0 +1,227 @@
+# rcmaker AI DevKit
+
+**让 AI 会用 rcmaker，而不是把 rcmaker 当成普通 PHP 项目。**
+
+[中文](#中文说明) · [English](#english)
+
+rcmaker AI DevKit 是面向 [rcmaker](https://github.com/runchance/rcmaker) V3 的 AI 开发工具包，包含项目规则、技能库、多模型入口和本地框架文档。它帮助 AI 在开发前识别框架已有能力，按照 rcmaker 的目录、组件、多应用和进程模型完成项目，减少重复实现、错误用法和后期返工。
+
+它只参与开发，不影响项目运行，也不会进入 rcmaker 默认的二进制交付产物。
+
+## 中文说明
+
+### 它解决什么问题
+
+通用 AI 知道 PHP，却不一定了解当前版本的 rcmaker。缺少项目约束时，AI 很容易自行实现 JSON 响应、参数校验、数据库访问、HTTP 抓取、JWT、缓存和分页，既浪费框架能力，也可能在常驻内存、多进程或二进制运行环境中留下隐患。
+
+rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
+
+- 开发前先检索框架文档、项目用法和当前框架源码，不猜 API。
+- 请求与响应使用 rcmaker Request/Response 能力。
+- 输入校验必须使用 Validator 或 AutoForm 验证规则。
+- 标准 CRUD、列表和分页使用 AutoForm；普通数据库操作使用 `SDB()`；只有复杂 SQL 才使用 `DB()`。
+- 数据抓取、外部 API、下载和并发请求统一使用框架 `curl()`。
+- 正确处理多应用、APP 进程组、静态应用、静态预加载和独立资源配置。
+- Windows 开发代码兼容 Linux 多进程生产环境，以及可切换的 SQLite、MySQL、PostgreSQL、file cache 和 Redis。
+- AI 创建的测试、脚本、SQL、内部文档和生成文件统一归入 `data/`，不污染项目根目录。
+- SQLite 等文件型数据库统一使用 `phar_path() . '/data/database'`，兼容源码和独立二进制运行。
+- 代码保持正常格式、清晰命名和必要说明，方便开发人员阅读与审查。
+- 普通项目开发不修改 `vendor/`；只有开发人员明确授权的框架维护任务才允许例外。
+
+### 内置内容
+
+| 内容 | 作用 |
+| --- | --- |
+| `AGENTS.md` | 通用项目级 AI 开发入口 |
+| `.agents/skills/rcmaker-development/` | rcmaker 开发、调试、优化和交付 Skill |
+| `.agents/skills/pear-admin-product-ui/` | 未指定前端框架时的管理控制台 Skill |
+| `.agents/doc/` | rcmaker V3 本地文档快照 |
+| `.agents/rcmaker-ai-devkit.json` | AI DevKit 版本、发布标签和兼容版本信息 |
+| `CLAUDE.md` | Claude Code 项目入口 |
+| `GEMINI.md` | Gemini CLI 项目入口 |
+| `.github/copilot-instructions.md` | GitHub Copilot 项目规则 |
+| `.cursor/rules/rcmaker.mdc` | Cursor 项目规则 |
+
+### 安装
+
+在 rcmaker 项目根目录执行：
+
+```shell
+php index.php interact
+```
+
+使用已提供 AI DevKit 管理功能的 rcmaker 版本时，在交互菜单中选择 AI 开发工具包安装或更新。安装完成后，`AGENTS.md`、`.agents/` 及对应 AI 工具入口会出现在项目根目录。
+
+#### 使用 Release ZIP
+
+也可以从 [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases) 下载专门生成的 `rcmaker-ai-devkit.zip`，将 ZIP 内容解压到现有 rcmaker 项目根目录。
+
+> 请勿使用 GitHub 仓库页面的 **Code -> Download ZIP** 或 Release 自动附带的 Source code 压缩包。源码压缩包包含仓库 `README.md` 和外层目录，不是可安装包。`README.md` 只用于 GitHub 项目首页，发布的 `rcmaker-ai-devkit.zip` 不得包含它，以免覆盖 rcmaker 项目自己的 README。
+
+ZIP 根层应直接包含以下内容，不应再套一层版本目录：
+
+```text
+.agents/
+.cursor/
+.github/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+```
+
+Release ZIP 也不应包含仓库维护文件、发布脚本或额外的外层目录。`interact` 只下载并解压这个专用资产，不使用 GitHub 自动生成的源码压缩包。
+
+> Windows 用户需要确认隐藏目录 `.agents`、`.cursor` 和 `.github` 已完整解压。更新已有项目之前，请先保留项目自定义的入口规则；优先通过 `interact` 更新，避免人工覆盖本地修改。
+
+#### 发布新版本
+
+仓库内的 `.github/workflows/release.yml` 会在推送 `v*` 标签时自动生成 `rcmaker-ai-devkit.zip` 和 `SHA256SUMS`，检查安装包根目录后创建 GitHub Release：
+
+```shell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+工作流按允许列表打包，不会把仓库根目录 `README.md` 或发布工作流放入安装包。
+
+发布工作流会把标签版本写入 `.agents/rcmaker-ai-devkit.json`。例如推送 `v1.0.0` 后，安装包中的 `version` 为 `1.0.0`；rcmaker `interact` 可读取该文件显示当前已安装的 AI DevKit 版本。源码仓库中的 `0.0.0-dev` 只表示尚未打包的开发版本。
+
+### 开始使用
+
+安装后直接在支持的 AI 编程工具中打开 rcmaker 项目并提出开发需求。入口文件会引导 AI 读取对应 Skill、本地文档和当前项目源码。
+
+对于不会自动读取项目规则的模型，可以在首次对话中说明：
+
+```text
+开发前先阅读并严格遵守项目根目录 AGENTS.md，随后读取任务对应的 rcmaker Skill 和 .agents/doc 文档。
+```
+
+### 支持的开发工具
+
+| 工具 | 入口 |
+| --- | --- |
+| Codex 及支持 AGENTS.md 的 Agent | `AGENTS.md`、`.agents/skills/` |
+| Claude Code | `CLAUDE.md` |
+| Gemini CLI | `GEMINI.md` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/rcmaker.mdc` |
+| DeepSeek 或其他模型 | 由所在 IDE 读取项目规则，或在对话中明确要求先读 `AGENTS.md` |
+
+### 使用边界
+
+- 本项目面向 rcmaker V3，不混用 V2 配置和 API。
+- `.agents/doc/` 是本地文档快照；接口存在差异时，以目标项目当前安装的框架源码为准。
+- Agent 不替代开发人员审查，也不会自动授予数据库、部署、生产环境或框架源码修改权限。
+- 项目自己的补充规则可以继续写入 `AGENTS.md`，但不要删除 rcmaker Skill 入口。
+
+### 相关项目
+
+- rcmaker：<https://github.com/runchance/rcmaker>
+- rcmaker framework：<https://github.com/runchance/rcmaker-framework>
+- 官方网站：<https://rcmaker.runchance.com>
+- 使用文档：<https://rcmaker.runchance.com/doc/>
+
+---
+
+## English
+
+**Teach AI to build with rcmaker, instead of treating it as a generic PHP project.**
+
+rcmaker AI DevKit is a project-level AI development toolkit for [rcmaker](https://github.com/runchance/rcmaker) V3. It combines project instructions, reusable skills, multi-agent entry points, and local framework documentation so coding agents can reuse native rcmaker capabilities and work safely with long-running processes, multiple applications, process groups, static preload, and standalone binary delivery.
+
+The package is used during development only. It does not affect application runtime and is excluded from rcmaker's default binary build output.
+
+### What it provides
+
+- Framework capability discovery before implementation; agents must not guess APIs.
+- Native rcmaker Request, Response, Validator, AutoForm, SDB, DB, Cache, Session, Token, Queue, and Curl usage rules.
+- A strict data-access order: AutoForm for standard CRUD, lists, and pagination; `SDB()` for ordinary database operations; `DB()` only for genuinely complex SQL.
+- Framework `curl()` for scraping, external APIs, downloads, and concurrent requests.
+- Multi-application, APP process-group, static-application, and static-preload guidance.
+- Windows development compatibility with Linux multi-process production deployments and configurable database/cache drivers.
+- Clear file placement rules for application code and AI-created tests, scripts, SQL, documents, and generated artifacts.
+- `phar_path() . '/data/database'` for SQLite and other runtime file databases, keeping source and packaged execution consistent.
+- Human-readable code, documentation requirements, and review-friendly implementation rules.
+- Read-only `vendor/` behavior for normal application work, with narrowly scoped framework-maintenance exceptions only when explicitly authorized.
+
+### Included integrations
+
+| Tool or content | Entry point |
+| --- | --- |
+| AGENTS-aware coding agents | `AGENTS.md` |
+| rcmaker development Skill | `.agents/skills/rcmaker-development/` |
+| Pear Admin console Skill | `.agents/skills/pear-admin-product-ui/` |
+| Local rcmaker V3 documentation | `.agents/doc/` |
+| Installed AI DevKit version manifest | `.agents/rcmaker-ai-devkit.json` |
+| Claude Code | `CLAUDE.md` |
+| Gemini CLI | `GEMINI.md` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/rcmaker.mdc` |
+
+### Installation
+
+Run the rcmaker interactive tool from the root of an rcmaker project:
+
+```shell
+php index.php interact
+```
+
+On rcmaker versions that provide AI DevKit management, select the AI development toolkit installation or update action from the interactive menu.
+
+#### Release ZIP
+
+Alternatively, download the purpose-built `rcmaker-ai-devkit.zip` asset from [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases) and extract its contents directly into the root of an existing rcmaker project.
+
+> Do not use **Code -> Download ZIP** or the automatically generated Source code archives. Those archives include the repository `README.md` and an outer directory, so they are not installable payloads. `README.md` is for the GitHub project page only and must not be included in `rcmaker-ai-devkit.zip`, where it could overwrite the rcmaker project's own README.
+
+The ZIP root must directly contain:
+
+```text
+.agents/
+.cursor/
+.github/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+```
+
+The release ZIP must not contain repository maintenance files, release scripts, or an additional top-level directory. The rcmaker `interact` flow should download this dedicated release asset rather than a GitHub-generated source archive.
+
+Make sure hidden directories are extracted. Before updating an existing installation manually, preserve any project-specific instructions. Prefer the rcmaker interactive update flow when it is available so local changes are not overwritten accidentally.
+
+#### Publishing a release
+
+`.github/workflows/release.yml` builds `rcmaker-ai-devkit.zip` and `SHA256SUMS` whenever a `v*` tag is pushed. It validates the package root and then creates the GitHub Release:
+
+```shell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow packages an explicit allowlist, so the repository root `README.md` and the release workflow are not included in the installable ZIP.
+
+The release workflow writes the tag version into `.agents/rcmaker-ai-devkit.json`. For example, a `v1.0.0` tag produces an installed `version` of `1.0.0`. The rcmaker `interact` command can read this manifest to display the installed AI DevKit version. The source value `0.0.0-dev` identifies an unpackaged development checkout.
+
+### Usage
+
+Open the installed rcmaker project in a supported coding agent and describe the feature you want to build. The project entry files direct the agent to the relevant Skill, local framework documentation, and current project source.
+
+For tools that do not automatically load project instructions, begin with:
+
+```text
+Before implementation, read and strictly follow the root AGENTS.md, then load the task-specific rcmaker Skill and matching .agents/doc pages.
+```
+
+### Compatibility and scope
+
+- Built for rcmaker V3; do not mix in V2 configuration or APIs.
+- `.agents/doc/` is a bundled documentation snapshot. When behavior differs, the framework source installed in the target project is authoritative.
+- This package does not replace developer review or grant permission to modify databases, production systems, deployments, or framework source.
+- Project-specific instructions may be added to `AGENTS.md`, but the rcmaker Skill entry must remain available.
+
+### Links
+
+- rcmaker: <https://github.com/runchance/rcmaker>
+- rcmaker framework: <https://github.com/runchance/rcmaker-framework>
+- Website: <https://rcmaker.runchance.com>
+- Documentation: <https://rcmaker.runchance.com/doc/>

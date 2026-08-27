@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>宇宙吞噬进化 WebGPU 版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="universe"></canvas>
+
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-title">星门校准中</div>
+      <p class="loading-text" id="loadingText">正在装配宇宙核心...</p>
+      <div class="loading-bar"><i id="loadingBar"></i></div>
+      <div class="loading-meta" id="loadingMeta">0%</div>
+    </div>
+  </div>
+
+  <button class="fullscreen-btn" id="fullscreenBtn" type="button" aria-pressed="false">全屏横屏</button>
+  <button class="hud-toggle" id="hudToggleBtn" type="button" aria-controls="hudPanel" aria-expanded="true" hidden>展开 HUD</button>
+
+  <div class="hud" id="hudPanel">
+    <div class="title">宇宙吞噬进化</div>
+    <div class="panel">
+      <div class="row row-key"><span>阶段</span><strong id="stageName">陨石</strong></div>
+      <div class="row row-key"><span>成长值</span><strong id="growthText">0 / 120</strong></div>
+      <div class="bar bar-key"><i id="growthBar"></i></div>
+      <div class="row row-key"><span>生命值</span><strong id="hpText">0 / 0</strong></div>
+      <div class="row row-key"><span>速度</span><strong id="speedText">0</strong></div>
+      <div class="row row-extra"><span>质量</span><strong id="massText">0</strong></div>
+      <div class="row row-extra"><span>体积</span><strong id="volumeText">0</strong></div>
+      <div class="row row-extra"><span>攻击力</span><strong id="atkText">0</strong></div>
+      <div class="row row-extra"><span>防御力</span><strong id="defText">0</strong></div>
+      <div class="row row-extra"><span>吞噬数量</span><strong id="eatText">0</strong></div>
+      <div class="row row-extra"><span>引力收益</span><strong id="profitText">0</strong></div>
+      <div class="row row-extra"><span>收益速率</span><strong id="profitRateText">0 /s</strong></div>
+      <div class="row row-key"><span>性能</span><strong id="perfText">-- FPS</strong></div>
+      <div class="settings-block">
+        <div class="row row-setting row-extra"><span>背景音乐</span><button class="setting-btn" id="musicToggleBtn" type="button" aria-pressed="true">开</button></div>
+        <div class="row row-setting row-extra"><span>碰撞音效</span><button class="setting-btn" id="sfxToggleBtn" type="button" aria-pressed="true">开</button></div>
+        <div class="row row-setting row-extra" id="vibrationSettingRow" hidden><span>碰撞震动</span><button class="setting-btn" id="vibrationToggleBtn" type="button" aria-pressed="true">开</button></div>
+      </div>
+    </div>
+    <div class="tips">
+      按住并滑动：以按下点为摇杆中心控制方向。<br />
+      碰撞会扣生命值，血量归零会碎裂成宇宙碎片。
+    </div>
+  </div>
+
+  <div class="buff-overlay" id="buffOverlay">
+    <div class="buff-card">
+      <h2>进化增益选择</h2>
+      <p>从 3 个随机词条中选择 1 个</p>
+      <div class="buff-options" id="buffOptions"></div>
+    </div>
+  </div>
+
+  <div class="lore-overlay" id="loreOverlay">
+    <div class="lore-card">
+      <h2 id="loreTitle">阶段知识</h2>
+      <p class="lore-encourage" id="loreEncourage"></p>
+      <p class="lore-fact" id="loreFact"></p>
+      <button id="loreContinueBtn">继续进化</button>
+    </div>
+  </div>
+
+  <div class="crosshair" id="crosshair" aria-hidden="true">
+    <div class="joy-base"></div>
+    <div class="joy-knob"></div>
+  </div>
+  <div class="debug-panel" id="debugPanel">
+    <button class="debug-btn debug-toggle" id="debugToggleBtn" type="button" aria-expanded="false">调试</button>
+    <button class="debug-btn debug-action" id="debugLevelDownBtn">降一级</button>
+    <button class="debug-btn debug-action" id="debugLevelUpBtn">升一级</button>
+    <button class="debug-btn debug-action" id="debugGrowthBtn">成长拉满</button>
+    <button class="debug-btn debug-action" id="debugHealBtn">回满生命</button>
+    <button class="debug-btn debug-action" id="debugBuffBtn">选择 Buff</button>
+  </div>
+  <div class="overlay" id="overlay">
+    <h1>黑洞纪元</h1>
+    <p>你完成了终极进化，宇宙正在你的引力井中重构。</p>
+    <button id="restartBtn">重新开始</button>
+  </div>
+
+  <div class="rotate-overlay" id="rotateOverlay" aria-hidden="true">
+    <div class="rotate-card">
+      <h2>请横屏游玩</h2>
+      <p>点击左上角“全屏横屏”可获得更大视野与更顺手的操作区域。</p>
+    </div>
+  </div>
+
+  <script>
+    (function bootLoader() {
+      const overlay = document.getElementById("loadingOverlay");
+      const bar = document.getElementById("loadingBar");
+      const text = document.getElementById("loadingText");
+      const meta = document.getElementById("loadingMeta");
+      const scriptUrl = "game.js";
+      let progress = 0;
+      let fakeTimer = 0;
+
+      const setProgress = (value, message) => {
+        progress = Math.max(progress, Math.min(100, value));
+        if (bar) bar.style.width = `${progress.toFixed(1)}%`;
+        if (meta) meta.textContent = `${Math.floor(progress)}%`;
+        if (message && text) text.textContent = message;
+      };
+
+      const finishLoading = () => {
+        setProgress(100, "跃迁完成，进入战场...");
+        if (!overlay) return;
+        overlay.classList.add("done");
+        setTimeout(() => {
+          if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 420);
+      };
+
+      const failLoading = () => {
+        setProgress(100, "载入失败，请刷新重试");
+        if (meta) meta.textContent = "ERROR";
+      };
+
+      const loadViaScriptTag = () => {
+        const script = document.createElement("script");
+        script.src = scriptUrl;
+        script.defer = true;
+        script.onload = finishLoading;
+        script.onerror = failLoading;
+        document.body.appendChild(script);
+      };
+
+      const startFakeProgress = () => {
+        fakeTimer = window.setInterval(() => {
+          setProgress(progress + (progress < 70 ? 3 : progress < 90 ? 1.2 : 0.2));
+          if (progress >= 96) {
+            window.clearInterval(fakeTimer);
+          }
+        }, 80);
+      };
+
+      startFakeProgress();
+      setProgress(5, "正在连接星域节点...");
+
+      if (!window.fetch || !window.ReadableStream) {
+        loadViaScriptTag();
+        return;
+      }
+
+      fetch(scriptUrl)
+        .then((res) => {
+          if (!res.ok || !res.body) {
+            loadViaScriptTag();
+            return null;
+          }
+
+          const total = Number(res.headers.get("content-length") || 0);
+          const reader = res.body.getReader();
+          const chunks = [];
+          let loaded = 0;
+
+          const pump = () => reader.read().then(({ done, value }) => {
+            if (done) {
+              return chunks;
+            }
+            chunks.push(value);
+            loaded += value.byteLength;
+            if (total > 0) {
+              const p = 10 + (loaded / total) * 82;
+              setProgress(p, "正在解析星图与物理引擎...");
+            }
+            return pump();
+          });
+
+          return pump().then((allChunks) => {
+            if (!allChunks) return;
+            const merged = new Uint8Array(loaded);
+            let offset = 0;
+            for (let i = 0; i < allChunks.length; i += 1) {
+              merged.set(allChunks[i], offset);
+              offset += allChunks[i].byteLength;
+            }
+            setProgress(96, "正在点火模拟宇宙...");
+            const code = new TextDecoder("utf-8").decode(merged);
+            const script = document.createElement("script");
+            script.text = code + "\n//# sourceURL=game.js";
+            document.body.appendChild(script);
+            finishLoading();
+          });
+        })
+        .catch(() => {
+          loadViaScriptTag();
+        })
+        .finally(() => {
+          if (fakeTimer) window.clearInterval(fakeTimer);
+        });
+    })();
+  </script>
+</body>
+</html>

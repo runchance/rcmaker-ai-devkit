@@ -1,0 +1,155 @@
+{
+  "gameplay": {
+    "roundFormLevel": 3,
+    "startPlayerLevel": 2,
+    "playerSpeedMultiplier": 3.45,
+    "openingFinisherProtectionSeconds": 24,
+    "openingFinisherRampSeconds": 18,
+    "levelUpCooldownEarly": 1.35,
+    "levelUpCooldownNormal": 0.6
+  },
+  "input": {
+    "mobileTouchForceCurve": 1.45,
+    "mobileTouchInputCurve": 1.35,
+    "mobileTouchThrustScale": 0.99,
+    "mobileTouchSpeedCapScale": 0.84,
+    "mobileTouchReleaseDamp": 0.68,
+    "mobileTouchMaxRadiusScale": 0.19,
+    "mobileTouchDeadzoneRatio": 0.008,
+    "mobileTouchAnchorFollow": 0.42,
+    "mobileTouchSmoothing": 24,
+    "mobileTouchActiveBlend": 0.2
+  },
+  "camera": {
+    "mobileZoomScale": 0.82,
+    "desktopZoomScale": 0.9
+  },
+  "spawn": {
+    "densityMultiplier": 1.33,
+    "visibleSpawnChance": 0.42,
+    "visibleSpawnSafeRadius": 620,
+    "npcSpawnMinRadius": 760,
+    "npcSpawnMaxRadius": 1900,
+    "npcDespawnRadius": 2350,
+    "dangerSpawnChance": 0.3,
+    "dangerNearbyRadius": 2600,
+    "ecologyRefreshRadius": 1850,
+    "neutronStarMaxNearby": 1,
+    "blackHoleMaxNearby": 1,
+    "quotas": [
+      { "minLevel": 17, "danger": 0, "edible": 1, "rival": 0 },
+      { "minLevel": 16, "danger": 0, "edible": 1, "rival": 0 },
+      { "minLevel": 15, "danger": 0, "edible": 1, "rival": 0 },
+      { "minLevel": 14, "danger": 1, "edible": 1, "rival": 0 },
+      { "minLevel": 12, "danger": 1, "edible": 1, "rival": 1 },
+      { "minLevel": 8, "danger": 1, "edible": 1, "rival": 1 },
+      { "minLevel": 4, "danger": 1, "edible": 3, "rival": 2 },
+      { "minLevel": 0, "danger": 1, "edible": 4, "rival": 2 }
+    ],
+    "dynamicCaps": [
+      { "minLevel": 17, "cap": 2 },
+      { "minLevel": 16, "cap": 2 },
+      { "minLevel": 15, "cap": 3 },
+      { "minLevel": 14, "cap": 3 },
+      { "minLevel": 12, "cap": 6 },
+      { "minLevel": 8, "cap": 8 },
+      { "minLevel": 4, "cap": 16 },
+      { "minLevel": 0, "cap": 20 }
+    ],
+    "dangerThresholdByLevel": {
+      "14": 15
+    },
+    "dangerThresholdDefaultHigh": 16,
+    "dangerThresholdOffset": 2
+  },
+  "physics": {
+    "maxGravityDistance": 3000,
+    "playerGravityDistance": 5000,
+    "activeSimRadius": 3400,
+    "dustAttractionMultiplier": 5.6
+  },
+  "fragments": {
+    "maxCount": 50,
+    "maxLife": 14,
+    "clustering": 0.92,
+    "healBaseMultiplier": 1.26,
+    "healRampSeconds": 140,
+    "collectDelayBase": 0.56,
+    "collectDelaySameLevel": 0.68,
+    "playerPriorityWindow": 1.35,
+    "recaptureTime": 1.6,
+    "recapturePull": 62,
+    "recaptureDamp": 0.9
+  },
+  "siphon": {
+    "neutronRange": 980,
+    "neutronDpsScale": 0.18,
+    "blackHoleRange": 1320,
+    "blackHoleDpsScale": 0.52,
+    "blackHoleSwallowDistanceScale": 1.42,
+    "blackHoleSwallowTargetScale": 0.9,
+    "blackHoleHorizonRingCount": 30,
+    "blackHoleHorizonPulseSpeed": 0.0046,
+    "blackHoleDeathPullStrength": 340,
+    "blackHoleDeathMinScale": 0.08,
+    "visualDecay": 2.4,
+    "deathFadeSeconds": 0.5
+  },
+  "limits": {
+    "maxParticleCount": 600,
+    "maxDamageTexts": 90
+  },
+  "dangerPressure": {
+    "rangeBase": 1550,
+    "rangePerLevel": 35,
+    "vignetteMaxAlpha": 0.32,
+    "textThreshold": 0.2
+  },
+  "progression": {
+    "energyStageRules": [
+      { "fragmentGain": 3, "need": 180 },
+      { "fragmentGain": 5, "need": 460 },
+      { "fragmentGain": 7, "need": 980 },
+      { "fragmentGain": 10, "need": 2000 },
+      { "fragmentGain": 20, "need": 8000 },
+      { "fragmentGain": 24, "need": 12200 },
+      { "fragmentGain": 28, "need": 17600 },
+      { "fragmentGain": 33, "need": 24100 },
+      { "fragmentGain": 38, "need": 31800 },
+      { "fragmentGain": 44, "need": 40800 },
+      { "fragmentGain": 50, "need": 51200 },
+      { "fragmentGain": 57, "need": 63200 },
+      { "fragmentGain": 65, "need": 77000 },
+      { "fragmentGain": 74, "need": 92800 },
+      { "fragmentGain": 84, "need": 110900 },
+      { "fragmentGain": 95, "need": 131500 },
+      { "fragmentGain": 108, "need": 155000 }
+    ],
+    "stageRadiusFactors": [0.95, 0.95, 0.95, 1.08, 1.08, 1.08, 1.45, 1.45, 1.2, 1.2, 1.2, 1.2, 0.52, 1.02, 1.34, 1.92, 0.22, 0.16]
+  },
+  "realReference": {
+    "earthMassKg": 5.9722e24,
+    "solarMassKg": 1.98847e30,
+    "earthVolumeKm3": 1083210000000,
+    "stageRealReference": [
+      { "massKg": 1000000000000, "radiusKm": 0.45, "speedKmS": 0.02 },
+      { "massKg": 12000000000000, "radiusKm": 1.1, "speedKmS": 0.05 },
+      { "massKg": 220000000000000, "radiusKm": 2.6, "speedKmS": 0.12 },
+      { "massKg": 850000000000000000000, "radiusKm": 420, "speedKmS": 1.2 },
+      { "massKg": 5e+24, "radiusKm": 5600, "speedKmS": 7.9 },
+      { "massKg": 7.8e+24, "radiusKm": 6200, "speedKmS": 8.3 },
+      { "massKg": 1.898e+27, "radiusKm": 69911, "speedKmS": 13.1 },
+      { "massKg": 1.024e+26, "radiusKm": 24622, "speedKmS": 9.5 },
+      { "massKg": 5.7e+28, "radiusKm": 85000, "speedKmS": 35 },
+      { "massKg": 1.7e+29, "radiusKm": 130000, "speedKmS": 65 },
+      { "massKg": 3.2e+29, "radiusKm": 190000, "speedKmS": 82 },
+      { "massKg": 1.98847e+30, "radiusKm": 696340, "speedKmS": 220 },
+      { "massKg": 2.0888935e+30, "radiusKm": 7000, "speedKmS": 1500 },
+      { "massKg": 4.175787e+30, "radiusKm": 960000, "speedKmS": 300 },
+      { "massKg": 1.590776e+31, "radiusKm": 4300000, "speedKmS": 420 },
+      { "massKg": 2.982705e+31, "radiusKm": 70000000, "speedKmS": 260 },
+      { "massKg": 3.778093e+30, "radiusKm": 11.8, "speedKmS": 110000 },
+      { "massKg": 2.386164e+31, "radiusKm": 35.5, "speedKmS": 145000 }
+    ]
+  }
+}

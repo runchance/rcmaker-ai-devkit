@@ -1,0 +1,114 @@
+name: Release rcmaker AI DevKit
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release assets
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Build installable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          package_dir="dist/package"
+          archive="dist/rcmaker-ai-devkit.zip"
+          version="${GITHUB_REF_NAME#v}"
+
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag must use a semantic version such as v1.0.0." >&2
+            exit 1
+          fi
+
+          mkdir -p "${package_dir}/.github"
+          cp -a .agents "${package_dir}/.agents"
+          cp -a .cursor "${package_dir}/.cursor"
+          cp .github/copilot-instructions.md "${package_dir}/.github/copilot-instructions.md"
+          cp AGENTS.md CLAUDE.md GEMINI.md "${package_dir}/"
+
+          cat > "${package_dir}/.agents/rcmaker-ai-devkit.json" <<JSON
+          {
+            "schema_version": 1,
+            "name": "rcmaker-ai-devkit",
+            "version": "${version}",
+            "release_tag": "${GITHUB_REF_NAME}",
+            "commit": "${GITHUB_SHA}",
+            "rcmaker_major": 3,
+            "repository": "https://github.com/runchance/rcmaker-ai-devkit"
+          }
+          JSON
+
+          (
+            cd "${package_dir}"
+            zip -q -r "../rcmaker-ai-devkit.zip" \
+              .agents \
+              .cursor \
+              .github \
+              AGENTS.md \
+              CLAUDE.md \
+              GEMINI.md
+          )
+
+          if unzip -Z1 "${archive}" | grep -qx "README.md"; then
+            echo "Root README.md must not be included in ${archive}." >&2
+            exit 1
+          fi
+
+          expected_top_level="$(printf '%s\n' \
+            '.agents' \
+            '.cursor' \
+            '.github' \
+            'AGENTS.md' \
+            'CLAUDE.md' \
+            'GEMINI.md' \
+            | sort -u)"
+          actual_top_level="$(unzip -Z1 "${archive}" \
+            | sed 's#^\./##' \
+            | cut -d/ -f1 \
+            | sed '/^$/d' \
+            | sort -u)"
+
+          if [[ "${actual_top_level}" != "${expected_top_level}" ]]; then
+            echo "Unexpected top-level release contents:" >&2
+            printf '%s\n' "${actual_top_level}" >&2
+            exit 1
+          fi
+
+          (
+            cd dist
+            sha256sum rcmaker-ai-devkit.zip > SHA256SUMS
+          )
+
+          unzip -l "${archive}"
+          cat "${package_dir}/.agents/rcmaker-ai-devkit.json"
+          cat dist/SHA256SUMS
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          tag="${GITHUB_REF_NAME}"
+          assets=(dist/rcmaker-ai-devkit.zip dist/SHA256SUMS)
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release upload "${tag}" "${assets[@]}" --clobber
+          else
+            gh release create "${tag}" "${assets[@]}" \
+              --verify-tag \
+              --generate-notes \
+              --title "${tag}"
+          fi
