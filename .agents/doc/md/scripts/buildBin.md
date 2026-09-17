@@ -110,11 +110,11 @@ php -d phar.readonly=0 ./scripts/buildBin.php \
   --exclude-files=".env,storage/private"
 ```
 
-该传统脚本默认排除 `*.md`、`*.markdown`、`*.rst`、`*.map`，AI/IDE/版本控制目录，`build/`、`runtime/`、`scripts/`、`tests/`、`tools/`、`node_modules/`、`coverage/`、`official/`，包管理与测试配置，以及 `vendor/` 依赖附带的测试、示例、基准和文档目录。
+该传统脚本默认排除 `*.md`、`*.markdown`、`*.rst`、`*.map`，AI/IDE/版本控制目录，`data/`、`build/`、`runtime/`、`scripts/`、`tests/`、`tools/`、`node_modules/`、`coverage/`、`official/`，包管理与测试配置，以及 `vendor/` 依赖附带的测试、示例、基准和文档目录。
 
-> 框架原生 `interact` 构建会默认排除外置 `data/`，传统脚本不再追加新策略。仍使用本脚本时必须通过 `--exclude-files=data` 明确排除，避免把数据库、运行时技能或业务资料写入二进制；新流程请迁移到 `php index.php interact`。
+> `data/` 保存外置数据库、运行时技能和业务资料，框架原生 `interact` 与本传统脚本都会默认排除整个目录。二进制部署时应把需要的 `data/` 内容放在可执行文件旁，并通过 `phar_path() . '/data'` 读取。
 
-默认规则不会笼统排除业务 JSON、YAML、证书、模板、`public/` 资源或 `.env`。如需把 `.env` 外置，应使用 `--exclude-files=.env`，并在部署时将它放到可执行程序旁。持续维护的框架原生构建策略见 [交互式项目工具](md/interact.md#构建二进制程序)；它与本传统脚本在 `data/` 排除规则上存在上述差异。
+默认规则不会笼统排除业务 JSON、YAML、证书、模板、`public/` 资源或 `.env`。如需把 `.env` 外置，应使用 `--exclude-files=.env`，并在部署时将它放到可执行程序旁。持续维护的框架原生构建策略见 [交互式项目工具](md/interact.md#构建二进制程序)。
 
 ## 下载与构建流程
 

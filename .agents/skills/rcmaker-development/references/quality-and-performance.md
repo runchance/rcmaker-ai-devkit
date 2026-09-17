@@ -32,6 +32,15 @@ Prefer startup-time work for immutable data:
 
 Do not optimize by weakening correctness or state isolation. Measure before and after one change at a time.
 
+## Refactor For Framework Reviewability
+
+- Start from actual duplication and callers, not a target class count. Keep ordinary CRUD visibly on AutoForm, non-form operations on SDB and demonstrated gaps on DB.
+- Do not wrap each native framework component in another general facade or create Repository/Manager/Service layers solely to forward calls. Small pure helpers and cohesive domain operations have different homes; follow `project-workflow.md`.
+- Equivalent UI, public API and worker entry points should call one domain implementation. Authorization and lifecycle can differ without duplicating algorithms or validation rules.
+- Remove newly superseded paths after checking callers. Do not accumulate fallback queries, compatibility flags or duplicate bootstrap logic for data compatibility the user did not request; do not delete existing data to simplify a fix without authority.
+- For algorithm/library ports, compare the same input, parameters, candidate scope, normalization and captured external responses offline. Preserve thresholds and outcome semantics; changing acceptance rates or disabling guards is not a performance optimization.
+- Heuristic audit findings need semantic review. Framework methods named `header`, internal JSON serialization and domain regex are not automatically violations. A clean grep is not evidence of architectural correctness.
+
 ## Static Performance
 
 - Use static preload for small, hot, stable assets when memory cost is justified.
@@ -61,6 +70,10 @@ Run the smallest applicable layers and expand with risk:
 6. Workerman and Swoole checks when shared lifecycle code changes.
 7. Packaging smoke test when build or filesystem assumptions change.
 
+For background/file changes, add real worker execution, restart during a batch and finalization, cancellation and usable output/download checks. For UI, operate the routed page (including iframe navigation, repeated selection and slow responses), not just a standalone mockup. Use isolated fixtures or explicitly authorized real targets; never create paid external requests merely to complete a smoke test.
+
+Record which checks actually ran, the environment, observed results and remaining limitations. Mocks, time-shifted fixtures and syntax checks must be identified as such; do not declare production readiness from them alone.
+
 `tests/WorkerAppProcessTest.php` is a useful focused test for APP process group behavior when present.
 
 ## Benchmark Fairly
@@ -72,6 +85,8 @@ When evaluating RPS or latency:
 - Check socket errors, timeouts, CPU saturation, memory, context switches and response correctness.
 - Separate framework no-op throughput from routing, middleware, JSON, database and realistic business workloads.
 - A higher single no-op RPS result is evidence for that scenario, not proof of universal application performance.
+- For batch work, time upload, import, feature computation, database writing, finalization and external calls separately. Compare equal datasets/parameters on equal hardware where possible; distinguish warm-cache from cold-cache results and hardware differences from design defects.
+- For slow list filters, measure server query/count/serialization and browser rendering separately. Do not fetch an entire dataset into PHP or JavaScript to sort/filter a paginated list; use supported query/index paths and deterministic ordering with a unique tie-breaker.
 
 ## Review Checklist
 

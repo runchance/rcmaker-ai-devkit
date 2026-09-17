@@ -16,7 +16,7 @@ Use this skill when the task involves one or more of:
 - management-console visual consistency and interaction quality;
 - dialogs that overflow, cannot close, are too narrow, or sit outside the viewport;
 - filters that update late, polling that disrupts interaction, or request races;
-- RCMaker console helpers such as `RC`, `RCUI`, JWT expiry handling, and shared design tokens.
+- project-owned console helpers for API access, JWT expiry, and shared design tokens, when actually present.
 
 This skill does not itself authorize backend, database, permission, or production changes. When UI correctness requires an API change, state the contract needed and keep the change within the user's authorized scope.
 
@@ -45,7 +45,9 @@ For a new RCMaker console, use the downloaded package as the UI foundation inste
 
 Every newly created RCMaker console frontend must be a static application bound through `bind_process` to its own `type=app` process group. Do not leave it in the main APP group and do not share the main APP group's internal port through `reusePort`. Give the static group its own listen port, process count, restart boundary and memory limit, then route the public console domain to that port through the reverse proxy.
 
-Explicitly enable `enable_static_file`, `enable_static_preload`, and `enable_static_gzip`; set `static_only` for the normal separated console frontend. Preload the shell and frequently used HTML, CSS, JavaScript, JSON, icons and font assets. Keep large media and unused template demos out of the preload set. Size `static_preload_time_limit` from the staged asset set and verify startup logs: a time-limit stop before the selected core assets are loaded is incomplete configuration, not a successful preload. Read [references/rcmaker-patterns.md](references/rcmaker-patterns.md) for the required configuration baseline.
+For a new console, explicitly enable `enable_static_file`, `enable_static_preload`, and `enable_static_gzip`; set `static_only` for the normal separated console frontend. Preload the shell and frequently used HTML, CSS, JavaScript, JSON, icons and font assets. Keep large media and unused template demos out of the preload set. Size `static_preload_time_limit` from the staged asset set and verify startup logs: a time-limit stop before the selected core assets are loaded is incomplete configuration, not a successful preload. A documented memory or high-mutation constraint may justify bounded or disabled preload, as allowed by `rcmaker-development`. Read [references/rcmaker-patterns.md](references/rcmaker-patterns.md) for the configuration baseline.
+
+These architecture defaults apply to new consoles or an explicitly requested deployment redesign. Maintaining an existing page does not authorize moving its process group, replacing its established authentication or changing production configuration. Report relevant inherited architecture risks separately and keep the requested UI change scoped.
 
 ## Start by understanding the existing surface
 
@@ -59,6 +61,8 @@ Before editing:
 6. Check the current Git/worktree state and avoid unrelated changes when the environment supports version control.
 
 In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-patterns.md) before implementation. For review or final QA, read [references/acceptance-checklist.md](references/acceptance-checklist.md).
+
+`RC`, `RCUI`, `rc-*` CSS and any sample asset paths are not guaranteed RCMaker/Pear APIs. Locate the actual installed assets and helper implementations; if absent, use the installed Layui/Pear components directly. Do not recreate a large helper library just to make an example compile. Frontend source belongs in the existing `public/` or `view/` structure, not a new root-level application directory.
 
 ## Core product rules
 
@@ -93,8 +97,11 @@ In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-
 - Keep free text for names, descriptions, reasons, and genuinely open-ended requirements.
 - Use clear labels, help text, units, valid ranges, and safe defaults. Keep labels on one line when space permits.
 - Use browser validity only as immediate feedback; server validation remains authoritative.
+- Layui may hide native controls. Do not leave native `required` validation blocking submission on an unfocusable hidden select; use the framework's validation path and visible field feedback without disabling server validation.
 - After dynamically inserting Layui controls, call the appropriate `form.render()`.
 - A Layui-rendered `<select>` must use `lay-filter` plus `form.on('select(filter)')` when an immediate action is required. Do not rely on native `change` for a control Layui has taken over.
+- Checkboxes/radios also have one event owner. Do not toggle both the native property and generated skin from competing handlers. Test select → unselect → select after dynamic rendering; a first successful click is insufficient.
+- Large user/resource catalogs need server-side search and bounded results, not thousands of `<option>` entries.
 
 ### Lists and tables
 
@@ -104,7 +111,16 @@ In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-
 - Combine tightly related data into readable two-line cells before adding columns.
 - Put multiple row operations behind a Pear/Layui action menu when buttons would wrap, clip, or dominate the row.
 - Never hide operations behind `overflow: hidden` without another reachable entry.
+- Treat static cells, operation cells and popovers differently: do not apply text ellipsis or fixed one-line heights to action controls and intended two-line content. A stray ellipsis beside an intact button is not a valid overflow menu.
+- After user pagination, scroll the list heading into view in the actual routed/iframe scroll owner once the new page renders. Polling and inline updates must not force that jump.
+- Batch selection needs a dedicated, spaced toolbar with selected count, framework-styled clear button, semantic actions and an explicit selection scope. Prefer one bounded bulk API, with per-resource authorization and clear partial/conflict results, over one request per checkbox.
 - Escape all untrusted values before inserting HTML.
+
+### Anchored choices and immediate feedback
+
+- Use the installed dropdown/layer capability, not a hidden overflow menu users must reach by scrolling the entire page. Measure the current iframe viewport; allow bounded internal scrolling, adequate width, and upward placement when needed. Wider/two-column options can suit rich choices on desktop, with a single-column fallback.
+- The modal centering rule above does not mean an anchored menu must stay below its trigger. Reuse a supported positioning helper; any necessary adapter stays local and does not patch Layui globally.
+- Show pending feedback immediately, prevent duplicate submissions, and update only affected rows. Safe reversible edits may be optimistic with rollback/version conflict handling; do not optimistically claim deletion, payment or other irreversible work has succeeded.
 
 ### Live updates and request races
 
@@ -114,6 +130,9 @@ In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-
 - Give overlapping list requests a monotonic request sequence or cancellation policy; only the newest relevant request may commit.
 - When a filter changes during an in-flight poll, the late poll must not overwrite the new result.
 - Do not replace the whole view while the user is copying text or interacting with a form.
+- Poll task progress and summaries, not the whole editable form. Preserve selections, focus, scroll and unsaved values; refresh open task-detail layers as well as top-level badges.
+- Allow at most one relevant poll in flight, back off errors, pause hidden/destroyed views and dispose timers/listeners. Account for multiple iframe tabs so background requests do not exhaust login/API rate limits.
+- When an asynchronous delete/export/task finishes, reconcile list rows, counts and available choices without requiring a full-page refresh. Show scheduled, skipped and failed states honestly rather than converting all terminal events into success.
 
 ### Visual language
 
@@ -123,6 +142,13 @@ In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-
 - Use framework icons consistently; do not mix unrelated icon systems without a product-level reason.
 - Status colors must carry stable meaning: success/active, warning/pending, danger/failed, and neutral/inactive.
 - Prefer structured fields, timelines, and key-value groups over raw JSON as the primary interface. Raw payloads belong in an optional technical/audit view.
+- Let the console page use its available width; limit individual reading/form regions only for a reason. Use shared gaps, aligned labels/icons and restrained density; do not place a native unstyled button among Pear controls.
+
+### User guidance without new business assumptions
+
+- Separate operator detail from ordinary-user guidance even when both share one login shell. Empty states name the missing prerequisite and offer a working next-step action.
+- A primary action is available only when its actual prerequisites are met. If unavailable, explain how to resolve it in context; a toast alone is not a complete recovery path.
+- Treat UI text, filters, aggregates and exports as representations of the same backend contract. Do not independently reinterpret statuses or count overlapping categories as additive totals.
 
 ### Authentication and API behavior
 
@@ -157,7 +183,7 @@ Do not declare completion if any of these remain:
 - automatic refresh interrupts copy, input, dropdown, layer, or scroll interaction;
 - a catalog-backed field still requires typing an internal code;
 - raw JSON or internal state codes are the main user-facing representation;
-- the console static application still runs in the main APP process group or shares its internal listen port;
-- static preload is disabled, omits required shell assets, or stops at the time limit before the selected core set is loaded;
-- protected management APIs bypass the RCMaker JWT Token component;
+- a newly created console violates the dedicated APP-group/port baseline;
+- preload configured by this change omits the selected core set or stops early without an explained resource-budget tradeoff;
+- newly implemented authentication bypasses the RCMaker Token component without an explicit established alternative;
 - the implementation bypasses an existing shared Pear/Layui/RCMaker capability.

@@ -8,7 +8,7 @@
 2. 标准 CRUD、列表和分页必须使用 AutoForm；其余数据库操作遵守 AutoForm -> SDB -> 复杂 SQL 才 DB 的层级，详见 [data-access.md](data-access.md)。
 3. 跨请求或跨进程状态使用 Cache、Redis、Session 或数据库，不使用 PHP 静态数组。
 4. 身份令牌使用 Token；图形/短信验证码分别使用 Captcha/SMS。
-5. 耗时或可重试任务投递 Queue，不阻塞 HTTP 请求。
+5. 耗时或可重试工作交给既有后台执行机制；框架 Queue 符合部署选型时使用 Queue，不阻塞 HTTP 请求，也不另起一套竞争的调度真相源。
 6. 外部 HTTP、数据采集、网页抓取和下载只能使用 `curl()` / `curl(true)`，统一设置超时并处理错误。
 7. Excel、PDF、二维码、拼音、邮件等使用框架封装，不直接拼底层库初始化流程。
 
@@ -74,7 +74,7 @@ $cache->delete('user:'.$id);
 
 缓存设计必须说明 key 维度、TTL 和失效时机。用户、租户、权限或语言影响结果时必须进入 key。`clear()` 属于高影响操作，不能用于普通业务失效。
 
-Windows 开发可以配置 file 缓存，Linux 生产可以切换 Redis，但业务代码必须始终调用 `cache()` 并保持 key、TTL、失效规则和数据格式一致。不得读取 file 缓存内部目录或文件格式，也不得在业务代码中写死 Redis 地址。依赖原子计数、锁、限流或跨 Worker 一致性的功能，必须按生产 Redis/cache 驱动的实际语义测试；file 驱动本地通过不代表多进程行为正确。
+缓存驱动按需求选择，不按 Windows/Linux 强制切换。使用 `cache()`，保持 key、TTL、失效规则与数据格式明确；不解析 file 缓存内部文件，也不硬编码 Redis 地址。原子计数、锁、限流、多机共享必须核对所选驱动的实际保证；一个 `get` 加一个 `set` 并不构成原子操作。新增缓存须说明实测收益及失效策略，不能用缓存掩盖慢查询或让两个后端都充当权威状态。
 
 ## Redis
 
@@ -170,6 +170,8 @@ public function verify($req)
 
 校验值为空可能抛异常。存储方式、连接和闭包参数见 `.agents/doc/md/module/captcha.md`。
 
+验证码显示或打包失败先检查组件配置、GD/FreeType、内置字体和运行目录权限，不另画一套验证码、不替换成效果不同的字体。PHP 能读 `phar://` 不代表原生字体库能读，按 [delivery.md](delivery.md) 核对当前组件的适配能力。
+
 短信验证码配置：`config/sms.php`。
 
 ```php
@@ -181,6 +183,8 @@ $ok = $sms->code($inputCode)->check();
 场景要区分登录、注册、找回密码等；发送前配合 Throttler。验证码生成、自动删除、有效期和短信服务商接入见 `.agents/doc/md/module/sms.md`。
 
 ## Queue
+
+当前本地文档列出的连接类型是 `redis` / `redisCluster`，不是任意数据库队列。选择前确认项目允许依赖 Redis。已采用数据库任务表的应用先复用它，不为了符合示例再加 Redis 唤醒/状态层；确需新调度时仍以框架普通进程与 SDB/DB 为基础，参照 [durable-tasks.md](durable-tasks.md)，不要假造框架方法。
 
 配置：`config/queue.php`。投递数组，无需手动序列化：
 
@@ -246,6 +250,8 @@ class ApiThrottle
 
 `capacity`、`seconds`、`cost` 必须大于 0，且 cost 不大于 capacity。key 应按动作、用户、手机号或 IP 设计，见 `.agents/doc/md/module/throttler.md`。
 
+登录、验证码、业务提交、只读轮询不能无区分共用同一个紧限额。核算多页签和自动轮询的请求量，返回可理解的等待信息；不要通过关闭全部限流解决误伤。
+
 ## Curl HTTP 客户端
 
 `curl()` 返回单请求实例，`curl(true)` 返回并发客户端；它们不是 Request 映射。
@@ -271,6 +277,8 @@ return $req->json(['code' => 0, 'data' => $client->response]);
 ```
 
 每次调用 `curl()` 都是新实例，不会串联上次 Header、Cookie 或回调。始终设置合理超时，处理 HTTP 状态和错误，不在响应中泄露上游凭据。并发和下载见 `.agents/doc/md/module/curl.md`。
+
+对按次/按量计费或有外部副作用的服务，超时只说明本地没收到响应，不代表对方没执行。记录请求标识，按对方能力查状态或幂等重试；不重跑整批已成功项。不同供应商的参数、输出上限和错误协议由各自适配器处理，不因接口外形相似就通用透传。优先回放脱敏响应做回归，真实付费调用需在用户授权范围内。
 
 ## Mailer
 
@@ -315,5 +323,5 @@ if (!$sent) {
 - 没有自行实现 JSON HTTP、数据库连接、缓存、Session、Token、验证码、分页或队列协议。
 - 组件实例的复用符合文档；没有跨请求残留收件人、用户、Header 或回调状态。
 - 所有网络、缓存、队列和文件操作都有超时、TTL、边界或失败处理。
-- Windows file cache 与 Linux Redis/cache 可通过配置切换，业务代码没有驱动、地址、目录或单进程假设。
+- 所选缓存/队列驱动及其原子性、跨 Worker 行为经过验证；没有强加未选用的 Redis 依赖或虚构跨驱动保证。
 - Swoole 协程模式已核实底层依赖是否协程安全。

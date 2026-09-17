@@ -50,11 +50,11 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 php index.php interact
 ```
 
-使用已提供 AI DevKit 管理功能的 rcmaker 版本时，在交互菜单中选择 AI 开发工具包安装或更新。安装完成后，`AGENTS.md`、`.agents/` 及对应 AI 工具入口会出现在项目根目录。
+在交互菜单中选择“安装或更新 rcmaker AI DevKit”。工具会下载最新 Release、校验安装包，并在覆盖同名文件前备份原文件。安装完成后，`AGENTS.md`、`.agents/` 及对应 AI 工具入口会出现在项目根目录，交互首页也会显示已安装版本。
 
 #### 使用 Release ZIP
 
-也可以从 [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases) 下载专门生成的 `rcmaker-ai-devkit.zip`，将 ZIP 内容解压到现有 rcmaker 项目根目录。
+如果 GitHub 无法在线下载，请从 [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases) 下载专门生成的 `rcmaker-ai-devkit.zip`，将压缩包原样放到 rcmaker 项目根目录，再运行 `php index.php interact`。工具检测到根目录离线包后会直接安装，不再访问网络。
 
 > 请勿使用 GitHub 仓库页面的 **Code -> Download ZIP** 或 Release 自动附带的 Source code 压缩包。源码压缩包包含仓库 `README.md` 和外层目录，不是可安装包。`README.md` 只用于 GitHub 项目首页，发布的 `rcmaker-ai-devkit.zip` 不得包含它，以免覆盖 rcmaker 项目自己的 README。
 
@@ -71,7 +71,7 @@ GEMINI.md
 
 Release ZIP 也不应包含仓库维护文件、发布脚本或额外的外层目录。`interact` 只下载并解压这个专用资产，不使用 GitHub 自动生成的源码压缩包。
 
-> Windows 用户需要确认隐藏目录 `.agents`、`.cursor` 和 `.github` 已完整解压。更新已有项目之前，请先保留项目自定义的入口规则；优先通过 `interact` 更新，避免人工覆盖本地修改。
+> 旧版 rcmaker 没有 AI DevKit 菜单时才需要手工解压。Windows 用户应确认隐藏目录 `.agents`、`.cursor` 和 `.github` 已完整解压，并在更新前保留项目自定义规则。
 
 #### 发布新版本
 
@@ -166,11 +166,11 @@ Run the rcmaker interactive tool from the root of an rcmaker project:
 php index.php interact
 ```
 
-On rcmaker versions that provide AI DevKit management, select the AI development toolkit installation or update action from the interactive menu.
+Select **Install or update rcmaker AI DevKit**. The tool downloads and validates the latest release, backs up conflicting files, and displays the installed version on subsequent launches.
 
 #### Release ZIP
 
-Alternatively, download the purpose-built `rcmaker-ai-devkit.zip` asset from [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases) and extract its contents directly into the root of an existing rcmaker project.
+If the online download is unavailable, download the purpose-built `rcmaker-ai-devkit.zip` asset from [GitHub Releases](https://github.com/runchance/rcmaker-ai-devkit/releases), place the ZIP itself in the rcmaker project root, and run `php index.php interact` again. The tool detects the offline package and installs it without a network request.
 
 > Do not use **Code -> Download ZIP** or the automatically generated Source code archives. Those archives include the repository `README.md` and an outer directory, so they are not installable payloads. `README.md` is for the GitHub project page only and must not be included in `rcmaker-ai-devkit.zip`, where it could overwrite the rcmaker project's own README.
 
@@ -187,7 +187,7 @@ GEMINI.md
 
 The release ZIP must not contain repository maintenance files, release scripts, or an additional top-level directory. The rcmaker `interact` flow should download this dedicated release asset rather than a GitHub-generated source archive.
 
-Make sure hidden directories are extracted. Before updating an existing installation manually, preserve any project-specific instructions. Prefer the rcmaker interactive update flow when it is available so local changes are not overwritten accidentally.
+Manual extraction is only needed with older rcmaker versions that do not provide the AI DevKit menu. In that case, make sure hidden directories are extracted and preserve project-specific instructions before updating.
 
 #### Publishing a release
 

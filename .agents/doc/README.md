@@ -7,7 +7,7 @@
 <div class="doc-home-grid">
   <a href="#/md/quick-start"><strong>5 分钟开始</strong><span>创建项目、启动服务、返回第一段 JSON</span></a>
   <a href="#/md/install"><strong>安装与启动</strong><span>Linux、macOS、Windows 安装方法</span></a>
-  <a href="#/md/interact"><strong>交互式项目工具</strong><span>打包、加密、服务注册和密钥生成</span></a>
+  <a href="#/md/interact"><strong>交互式项目工具</strong><span>打包、加密、服务、密钥与 AI DevKit</span></a>
   <a href="#/md/overview"><strong>为什么用 rcmaker</strong><span>性能、进程组、静态预热和独立交付</span></a>
 </div>
 
@@ -36,7 +36,7 @@ php index.php start
 > 没有 PHP 或 Composer 时，不必分别查找安装包。前往 [安装与启动](md/install.md)，运行对应平台的一键安装命令即可。
 
 > [!NOTE]
-> rcmaker 项目自带 AI 开发 Skill、本地框架文档和主流编程 Agent 入口，帮助 AI 先查框架、复用现有组件，减少重复实现。
+> 通过 `php index.php interact` 可以一键安装或更新 rcmaker AI DevKit，为主流编程 Agent 提供开发 Skill、本地框架文档和项目入口，帮助 AI 先查框架、复用现有组件。
 
 ## 按需要继续
 

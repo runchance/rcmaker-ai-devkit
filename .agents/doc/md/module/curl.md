@@ -92,6 +92,8 @@ return $curl->response;
 
 更贴近业务的写法通常会把请求头、鉴权和错误分支一起处理：
 
+以下示例假定 `config/services.php` 提供 `order_token` 配置项（值可由 `rcEnv()` 读取）。rcmaker 配置使用 `RC\Config::get()`，不要假设其他框架的全局 `config()` 助手存在。
+
 ```php
 <?php
 namespace app\index\controller;
@@ -104,7 +106,11 @@ class test
         $curl->setTimeout(15);
         $curl->setHeader('Accept', 'application/json');
         $curl->setHeader('Content-Type', 'application/json');
-        $curl->setHeader('Authorization', 'Bearer ' . config('services.order.token'));
+        $token = \RC\Config::get('services', 'order_token');
+        if (!is_string($token) || $token === '') {
+            throw new \RuntimeException('Order service token is not configured.');
+        }
+        $curl->setHeader('Authorization', 'Bearer ' . $token);
         $curl->post('https://api.example.com/orders/sync', [
             'order_no' => 'SO20260706001',
             'status' => 'paid',

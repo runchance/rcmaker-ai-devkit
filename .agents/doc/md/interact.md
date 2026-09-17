@@ -1,13 +1,13 @@
 # 交互式项目工具
 
-rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进制构建、PHP 加密、Linux 服务注册和 Token 签名密钥生成。日常使用不需要记忆脚本参数。
+rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进制构建、PHP 加密、Linux 服务注册、Token 签名密钥生成和 AI DevKit 管理。日常使用不需要记忆脚本参数。
 
 ```shell
 php index.php interact
 ```
 
 > [!IMPORTANT]
-> `interact` 是构建、加密、服务管理和签名密钥操作的推荐入口，由框架内的 `RC\Cli` 类独立实现，不会调用或包含 `scripts/*.php`。传统脚本只作为兼容备选，随时可能删除；新项目和新自动化流程不应依赖 `scripts/*.php`。
+> `interact` 是构建、加密、服务管理、签名密钥和 AI DevKit 管理的推荐入口，由框架内的 `RC\Cli` 类独立实现，不会调用或包含 `scripts/*.php`。传统脚本只作为兼容备选，随时可能删除；新项目和新自动化流程不应依赖 `scripts/*.php`。
 
 ## 主菜单
 
@@ -18,7 +18,8 @@ php index.php interact
 2. 加密 PHP 文件或目录
 3. 注册或移除 Linux systemd 服务
 4. 生成证书 / Token 签名密钥
-5. 退出
+5. 安装或更新 rcmaker AI DevKit
+6. 退出
 ```
 
 输入编号并按 Enter 进入对应功能。提示中方括号内是默认值，直接按 Enter 即可采用。
@@ -126,6 +127,18 @@ sudo php index.php interact
 
 框架会生成 `/etc/systemd/system/{name}.service`，执行 `systemctl daemon-reload` 并启用服务。修改系统前会再次要求确认。macOS 和 Windows 选择该功能时只会提示平台不支持，不会执行命令。
 
+生成的路径会按 systemd 指令类型分别处理：`WorkingDirectory` 使用不带引号的绝对路径，`ExecStart`、`ExecReload` 和 `ExecStop` 的可执行文件路径使用命令行引号。例如二进制模式会生成：
+
+```ini
+WorkingDirectory=/home/rcmaker
+ExecStart="/home/rcmaker/build/rcmaker.bin" start -d
+ExecReload="/home/rcmaker/build/rcmaker.bin" reload
+ExecStop="/home/rcmaker/build/rcmaker.bin" stop
+```
+
+> [!NOTE]
+> systemd 的 `WorkingDirectory` 不能用命令行引号包裹。为兼容不同版本的 systemd，交互工具会拒绝包含空格、引号或反斜杠的项目路径；遇到这种情况，请先把项目移动到常规 Linux 绝对路径后再注册服务。
+
 ## Token 签名密钥
 
 选择 `4` 可以生成以下算法的私钥和公钥：
@@ -143,6 +156,28 @@ ssl/RS256_123456.pub
 
 私钥在 Unix 上设置为 `0600`，公钥设置为 `0644`。文件名使用随机后缀，已有文件不会被覆盖。
 
+## rcmaker AI DevKit
+
+选择 `5` 可以安装或更新 [rcmaker AI DevKit](https://github.com/runchance/rcmaker-ai-devkit)。交互首页会读取 `.agents/rcmaker-ai-devkit.json` 并显示当前版本；没有安装时显示“未安装”。
+
+正常联网时，工具会下载 GitHub 最新 Release 的 `rcmaker-ai-devkit.zip`。如果项目根目录已经存在同名离线包，则直接使用离线包，不再访问网络：
+
+```text
+项目根目录/
+└── rcmaker-ai-devkit.zip
+```
+
+安装前会校验 ZIP 路径、文件范围、压缩包体积和版本清单。DevKit 管理的同名文件会被更新，原文件备份到：
+
+```text
+data/rcmaker-ai-devkit-backup/{时间}-{随机值}/
+```
+
+安装成功后，手工放入的离线 ZIP 会保留，确认结果无误后可以删除。DevKit 的 Release 包不含仓库 `README.md`，不会覆盖 rcmaker 项目的说明文件。
+
+> [!TIP]
+> 网络不可用或 GitHub 下载失败时，访问 [Releases](https://github.com/runchance/rcmaker-ai-devkit/releases)，下载 `rcmaker-ai-devkit.zip`，放到项目根目录后重新执行 `php index.php interact`，再次选择 `5` 即可离线安装。
+
 ## 平台差异
 
 | 能力 | Linux | macOS | Windows |
@@ -151,6 +186,7 @@ ssl/RS256_123456.pub
 | PHP 加密 | 支持 | 支持 | 支持 x86_64 |
 | systemd 服务 | 支持，需要 root | 不支持 | 不支持 |
 | Token 密钥 | 支持 | 支持 | 支持 |
+| AI DevKit 安装与更新 | 支持 | 支持 | 支持 |
 
 ## 中断与错误
 
@@ -159,5 +195,6 @@ ssl/RS256_123456.pub
 - 输入流关闭时，控制台会正常退出。
 - 单项执行失败后会显示错误并返回主菜单，不会启动 rcmaker 服务。
 - 下载需要启用 `curl`，或设置 `allow_url_fopen=1`；解压制品需要启用 `zip`。
+- AI DevKit 在线下载失败时会显示离线下载地址和应保存到的项目绝对路径，不会写入半成品。
 
 传统参数脚本目前仍可用于尚未迁移的 CI 或无人值守流程，具体见 [传统二进制脚本](md/scripts/buildBin.md)、[传统加密脚本](md/scripts/encryptPhp.md)、[传统服务脚本](md/scripts/systemd.md) 和 [传统密钥脚本](md/scripts/tokenKey.md)。这些入口属于兼容备选且随时可能删除；日常操作、新项目和可交互的发布流程统一使用本页的 `interact`。

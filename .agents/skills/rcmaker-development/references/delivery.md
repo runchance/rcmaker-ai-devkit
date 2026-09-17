@@ -48,7 +48,7 @@ Do not broaden the default policy to all JSON, YAML, XML, certificates, template
 
 ## Packaged Runtime Behavior
 
-- Resolve persistent application skills, local databases, documents and data-owned tests only through `phar_path() . '/data'`. In packaged mode this points beside the executable; create it recursively when absent. The builder does not embed root `data/`, so required seed data must be deployed separately.
+- Resolve mutable persistent application data through `phar_path() . '/data'`, creating the directory when absent. Read shipped code and immutable seed resources from their packaged code/resource path. Root `data/` is excluded by default: required seeds must either be included as runtime resources and imported on first run, or explicitly shipped separately according to the deployment contract. Do not assume a developer's existing data directory is present on a clean host.
 - `runtime/` is disposable and rebuildable; `data/` is persistent and must survive cache cleanup, restart, upgrade and redeployment.
 - A packaged application does not provide source-code reload. Rebuild and restart after source changes.
 - Configuration loaded at startup still requires the affected process group to restart.
@@ -56,6 +56,21 @@ Do not broaden the default policy to all JSON, YAML, XML, certificates, template
 - Verify native extensions, CA certificates, timezone data, fonts, shared libraries and external commands needed by the application.
 - Smoke-test signals, graceful shutdown, process supervision, logging, health checks and reverse-proxy forwarding.
 - Build and test each supported CPU architecture; filename selection alone cannot make an x86_64 binary run on AArch64.
+
+## Initialization And Migration Boundaries
+
+- Determine whether the project already has initialization/migration support; reuse one owner for that responsibility. Components such as database bootstrap initialize connectivity, not necessarily application tables, roles or seed records.
+- If first-run initialization is required, run it once under an inter-process lock before workers depend on its schema. Keep `index.php` as minimal orchestration of a named application initializer, not a growing collection of repair SQL and historical branches. Do not require a second manual launch after successful initialization.
+- An initialization marker, if used, is published only after required schema/seeds are durable. An empty directory or marker alone does not prove the selected database is initialized; later migrations must still run. Failed or concurrent initialization must be recoverable without overwriting existing users or regenerating their credentials.
+- Use newly numbered migrations for changes to already-deployed schemas. Do not edit applied migration content or turn off checksum validation to silence failures.
+- Distinguish archive/executable integrity from migration identity. Rebuilding or encrypting an identical logical migration can change artifact bytes; if checksums are used, define a stable source/content manifest and separately validate the package. Do not hash the entire executable as each migration's checksum, and do not silently accept genuinely changed migrations.
+- Test clean data, interrupted initialization, normal second start and existing-data upgrade, both from source and from the intended packaged runtime. Check actual permissions and that no application worker races missing tables.
+
+## Native Resources And Process Startup
+
+- PHP stream readability does not prove a native library accepts `phar://`. For Captcha, use the framework component and bundled font; inspect its existing font-path adapter before adding any workaround. Where native APIs require a real path, a bounded, reproducible runtime cache of the identical packaged bytes may be appropriate, subject to the deployment contract. It is not permission to extract all application source, substitute a different font or modify `vendor/` without authorization.
+- Test source and binary command construction separately. Any use of `proc_open`/exec must have a non-empty program and correct argument layout for that API; `pcntl_exec` replaces the process and is not a normal function-return restart. Do not add automatic self-exec merely to repair initialization order or banner output.
+- Respect the project's external configuration policy: `.env` beside the executable can be intentional. Do not embed real secrets, invent extra master-key files, or assume a source-directory `.env` will be found by the binary.
 
 ## Protect General PHP Scripts
 

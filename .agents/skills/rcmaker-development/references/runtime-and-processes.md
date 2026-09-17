@@ -120,7 +120,15 @@ Treat Windows as a development profile when it cannot run the production process
 - Read process counts, ports, drivers, endpoints and paths from `.env` and `config/*.php`; do not hardcode them in controllers or services.
 - Keep platform branches in startup, deployment and configuration code. Business behavior should not change based on `PHP_OS_FAMILY`.
 - Use project path helpers and portable path operations instead of drive letters, `/tmp`, user-home paths or shell-specific commands.
-- Before release, test on Linux with the intended APP groups, worker counts, Redis/cache backend and database engine.
+- Before release, test on the actual deployment OS with the intended APP groups, worker counts, selected cache backend and database engine. Redis is not required merely because the host runs Linux.
+
+## Size Workers From Capacity, Not A Formula
+
+- Treat process count, task concurrency and per-database writer capacity as different limits. More processes do not turn SQLite into a multi-writer database.
+- Estimate total memory from measured per-worker peak usage plus shared/runtime overhead; a per-process `memory_limit` is not a host-wide budget. Include file buffers and child processes.
+- Separate CPU-bound computation from IO waits and external service concurrency. Measure throughput, tail latency, CPU, IO, lock wait and memory before increasing counts.
+- Do not hard-code a universal workers-per-core ratio or shard count. Keep configuration bounded and explain defaults; retain explicit operator overrides.
+- For durable tasks use the existing consumers and read [durable-tasks.md](durable-tasks.md). Do not build a general-purpose scheduler for a simple timer.
 
 ## Restart And Observe
 
@@ -128,5 +136,8 @@ Treat Windows as a development profile when it cannot run the production process
 - Independent APP groups can have separate ports, counts, max-request recycling and memory limits.
 - Validate ownership using both expected success and expected 404 cases across main and custom ports.
 - Review startup output for duplicate listeners, failed process groups, preload time limits and unexpected exits.
+- Linux forked children can inherit static data from the master. If the master retains old preloaded assets, worker-only reload cannot refresh them; use an authorized full stop/start unless the installed version has a verified rebuild path. Verify served HTML/JS/CSS content, not only changed files or URL cache-busters.
+- Check the actual service user, working directory, PHP binary, environment/proxy and permissions before restarting. An interactive user's successful command does not prove a supervisor or different user inherits the same environment; do not solve this by requiring root for all deployments.
+- On shared source mounts, file monitoring can consume substantial filesystem/CPU time. Measure monitor scope separately and disable it for production/benchmarks when appropriate; changing code during an active long task may trigger reload.
 
 See `.agents/doc/md/app-process.md`, `apps.md`, `process.md`, `static.md`, `cli.md`, and `fpm.md` for current user-facing details.

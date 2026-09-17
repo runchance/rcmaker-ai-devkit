@@ -43,7 +43,7 @@ The names, domain, directory and port are examples; preserve local naming and ch
 - `public/admin/index.html` exists for the example `document_root`;
 - the reverse proxy preserves `Host` and sends the console domain to the static group's port;
 - a stopped or missing `RC_ADMIN_STATIC` makes the bound console unavailable and does not fall back to the main APP group;
-- selected preload extensions cover the actual shell assets, while large media and unused demo files remain disk-served;
+- where preload is enabled, selected extensions cover actual shell assets while large media and unused demo files remain disk-served; document any resource-budget exception rather than silently disabling preload;
 - startup logs are checked after a full restart. If preload reports `reason=time_limit` before the core set is complete, increase `admin.static_preload_time_limit` or narrow the extension set deliberately.
 
 Linux performs global preload before fork and APP workers inherit it through copy-on-write. Windows cannot fork and preloads according to application/process ownership. Do not compensate for either platform by binding the console back to the main APP group.
@@ -66,252 +66,120 @@ $adminId = $request->token('admin')->get('admin_id');
 
 Use Bearer mode unless the project has an explicit, established alternative. Configure the `admin` guard in `config/token.php`, retain framework refresh and `AuthException` behavior, and load the framework cache bootstrap required by single-device login. Generate asymmetric signing keys through `php index.php interact`; never put real secrets, tokens or private keys in frontend assets.
 
-## 1. Locate shared capabilities first
+## 1. Map actual assets and APIs
 
-In RCMaker, inspect these files before creating page-specific infrastructure:
+Find the console document root in `config/app.php`, then locate its Pear configuration, Layui modules, menu, page scripts, styles and API client. Do not assume a `public/pear/` or `public/admin/` layout.
 
-- `public/pear/admin/js/rc/api.js`: API discovery, JWT refresh, request handling, and top-level expiry redirect;
-- `public/pear/admin/js/rc/ui.js`: responsive layers, forms, reasons, action menus, choice grids, list filters, and safe live following;
-- `public/pear/admin/css/rcmaker.css`: page shell, cards, tables, dialogs, design tokens, and responsive rules;
-- the closest existing page under `public/pear/view/admin` or `public/pear/view/user`;
-- the matching page script under `public/pear/admin/js/pages`.
+Distinguish:
 
-Do not duplicate these capabilities in a page script unless the use case is materially different.
+| Capability | Ownership |
+| --- | --- |
+| `layui.form`, `table`, `laypage`, `layer`, installed `dropdown` | Installed Layui version; inspect its supported API |
+| Shell, tabs, navigation, theme | Installed Pear scaffold and local configuration |
+| API envelope, token refresh coordination, shared dialog helpers, `RC`/`RCUI` if present | Project-owned code, not guaranteed framework exports |
+| Resource authorization, validation, database and task state | RCMaker backend; never replace with frontend-only checks |
 
-## 2. Routed page structure
+Reuse helpers only after checking definitions and callers. Where none exists, a simple native component call is preferable to inventing a helper platform. Shared abstractions require actual repeated use.
 
-Use one page header, one content flow, and no fixed list viewport:
+## 2. Control events have one owner
+
+A Layui-rendered select uses `lay-filter` and `form.on('select(...)')`. Checkbox/radio selection likewise follows the framework event instead of competing native and skin click handlers.
+
+Integration example (the page owns `selectedIds`; this is not a new Pear API):
+
+```js
+const selectedIds = new Set();
+
+form.on('checkbox(recordChoice)', function (event) {
+    const id = String(event.value);
+    if (event.elem.checked) {
+        selectedIds.add(id);
+    } else {
+        selectedIds.delete(id);
+    }
+    document.querySelector('#selectedCount').textContent = String(selectedIds.size);
+});
+```
+
+- Render controls after inserting markup/options, using the installed version's scoped form render when available.
+- Use a stable record identifier, not row position; synchronize select-all, partial selection and clear selection through the same state.
+- Bind once per page lifecycle. Reopening a form must not stack handlers or carry another record's state.
+- Test repeated select/unselect/select and click both label and checkbox; verify DOM state, selected count and outgoing payload agree.
+- If native validation complains an invalid control cannot be focused, inspect Layui-hidden required inputs. Use Layui validation with visible feedback; never remove the backend validation to make the submit button work.
+
+A compact toolbar uses real framework classes, with spacing supplied by the existing page stylesheet:
 
 ```html
-<div class="rc-page">
-    <header class="rc-page-head">
-        <div>
-            <h2>业务页面名称</h2>
-            <p>一句话说明这个页面能完成什么。</p>
-        </div>
-        <div class="rc-head-actions">
-            <button id="refreshRows" class="layui-btn layui-btn-primary layui-btn-sm" type="button">
-                <i class="layui-icon layui-icon-refresh"></i>刷新
-            </button>
-        </div>
-    </header>
-
-    <section class="layui-card rc-table-card">
-        <div class="layui-form rc-list-tools">
-            <div class="rc-list-search">
-                <i class="layui-icon layui-icon-search"></i>
-                <input id="rowKeyword" type="search" placeholder="搜索名称或编号" autocomplete="off">
-            </div>
-            <select id="rowStatus" lay-filter="rowFilter">
-                <option value="">全部状态</option>
-            </select>
-            <button id="resetRows" class="layui-btn layui-btn-primary layui-btn-sm" type="button">
-                重置
-            </button>
-            <span id="rowCount" class="rc-list-count"></span>
-        </div>
-        <table id="rowTable" lay-filter="rowTable"></table>
-        <div id="rowPager" class="rc-data-pager"></div>
-    </section>
+<div class="record-bulk-tools" aria-label="批量操作">
+    <span>已选 <strong id="selectedCount">0</strong> 条</span>
+    <button type="button" class="layui-btn layui-btn-primary layui-btn-sm">
+        取消选择
+    </button>
+    <button type="button" class="layui-btn layui-btn-sm">
+        <i class="layui-icon layui-icon-ok"></i>批量操作
+    </button>
 </div>
 ```
 
-The iframe document owns vertical scrolling. Do not add a fixed `height` to the card or Layui table body merely to fill the screen.
-
-## 3. Layui select events
-
-Layui replaces the visible interaction for a rendered select. Use a shared `lay-filter` when several filters perform the same action:
-
-```js
-/**
- * Layui接管原生选择框，必须监听框架事件才能即时查询。
- * Layui owns the native select, so framework events trigger immediate queries.
- */
-form.on('select(rowFilter)', function () {
-    state.page = 1;
-    loadRows().catch(RCUI.error);
-});
-```
-
-After changing options or values programmatically:
-
-```js
-$('#rowStatus').html(optionsHtml).val(selectedValue);
-form.render('select');
-```
-
-Use native `change` only when the control remains native and is not rendered by Layui.
-
-## 4. Server-paginated list with request ownership
-
-Keep query construction separate from rendering. Manual actions should use a visible loading state; automatic refresh may be silent.
-
-```js
-const state = {
-    page: 1,
-    limit: 20,
-    total: 0,
-    requestSequence: 0
-};
-
-/**
- * 构造当前列表查询，不在渲染器中读取隐式状态。
- * Build the current query without hiding state reads inside the renderer.
- */
-function rowQuery() {
-    return new URLSearchParams({
-        page: String(state.page),
-        limit: String(state.limit),
-        keyword: ($('#rowKeyword').val() || '').trim(),
-        status: $('#rowStatus').val() || ''
-    });
+```css
+/* Page-local example; prefer equivalent existing design tokens/classes. */
+.record-bulk-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
 }
-
-/**
- * 只允许最新查询提交视图，防止迟到轮询覆盖人工筛选。
- * Only the newest query may commit, preventing a late poll from replacing a manual filter.
- */
-async function loadRows(renderPager = true, silent = false, canCommit = null) {
-    const requestSequence = ++state.requestSequence;
-    const loading = silent ? null : RCUI.busy();
-
-    try {
-        const result = await RC.request('rows?' + rowQuery());
-        if (requestSequence !== state.requestSequence
-            || (silent && canCommit && !canCommit())) {
-            return;
-        }
-
-        state.total = Number(result.count || 0);
-        renderRows(result.data || []);
-        $('#rowCount').text('共 ' + state.total + ' 条');
-
-        if (renderPager) {
-            renderPagerControl();
-        }
-    } finally {
-        if (loading !== null) {
-            layui.layer.close(loading);
-        }
-    }
+.record-bulk-tools .layui-btn + .layui-btn {
+    margin-left: 0;
 }
 ```
 
-Do not guard the global table renderer. The guard belongs only to the automatic request that owns it.
+Wire the clear/action buttons to existing page state and API contracts; markup alone is not a completed feature. Use semantic action styles and disable invalid submissions, not all interactions during a poll.
 
-## 5. Safe continuous following
+## 3. Separate polling from user interaction
 
-Use the shared follower rather than a raw `setInterval` that redraws during interaction:
+Keep query inputs, request sequence, row data, selection and pending mutations as explicit local state.
 
-```js
-RCUI.liveFollow({
-    key: 'business-row-list',
-    refreshButton: '#refreshRows',
-    interval: 5000,
-    defaultEnabled: true,
-    canRefresh: () => state.page === 1,
-    refresh: (canCommit) => loadRows(false, true, canCommit)
-});
-```
+1. Manual filter/query/pagination starts immediately; only polling may defer its own update.
+2. Capture a query generation/sequence. Only the current query may commit rows, counts and pager.
+3. A mutation invalidates or reconciles older snapshots so a late poll cannot undo a saved edit.
+4. Patch changed summaries/rows; do not regenerate an editable form or entire page on each tick.
+5. Pause/dispose timers when the view is hidden/closed, permit only one active poll, and back off failures.
+6. Fetch current catalog/task choices when opening an operation that depends on newly created data; do not rely indefinitely on the initial page snapshot.
 
-The filter handler still calls `loadRows()` directly. It must never wait for `liveFollow`.
+Read-only polling should not accidentally count as meaningful user activity in retention policies. The backend owns that policy; the UI should not invent activity semantics.
 
-## 6. Responsive forms and details
+## 4. Scroll and popover boundaries
 
-Use shared layer helpers:
+- The normal Pear shell hosts a non-scrolling frame area and a scrolling iframe document; inspect actual ancestors rather than assuming `window` owns scrolling.
+- For manual pagination, wait for row rendering, then reveal the list heading in the actual scroll container. If the shell is cross-origin, use the established parent messaging protocol; do not assume direct parent DOM access.
+- Background updates and inline edits preserve the current scroll position. Do not globally force every navigation to scroll to top.
+- Let Layui center modal dialogs and bound their content height. Anchored dropdowns are different: their trigger position and viewport space determine placement.
+- Use existing dropdown capabilities first. Rich option lists may need a wider panel, two columns on wide screens and a bounded internal scroll area. Short/narrow viewports must still expose every option and a close path.
+- Scope overflow/line-height styles to content cells. A two-line name or button must not inherit a fixed single-line clip or an unwanted table ellipsis.
 
-```js
-RCUI.form(
-    '编辑业务配置',
-    '<div class="rc-form-grid">'
-        + RCUI.field('名称', '<input name="name" class="layui-input" required maxlength="80">')
-        + RCUI.field('状态', '<select name="status" required>' + statusOptions + '</select>')
-        + '</div>'
-        + RCUI.field('说明', '<textarea name="description" class="layui-textarea" maxlength="500"></textarea>'),
-    (data) => RC.post('rowSave', data),
-    {
-        dialogSize: 'wide',
-        submitText: '保存',
-        done: loadRows
-    }
-);
-```
+## 5. Bulk and inline edits
 
-Use `dialogSize: 'wide'` for content-heavy forms instead of forcing a narrow layer to become extremely tall. Let the shared helper constrain viewport height and keep the footer reachable.
+Use the established API client and backend operation, not per-row ad hoc fetch/auth code.
 
-For read-only details:
+- Declare whether selection is current-page or cross-page. Clear or explicitly preserve it on page/filter changes; never silently operate on invisible stale IDs.
+- A bounded bulk endpoint checks every target's ownership and reports the chosen atomic/partial-success contract.
+- Reflect pending state immediately; apply confirmed results only to affected rows and counts.
+- Optimistic updates are suitable only where rollback is safe. On failure, restore prior state and show a useful retry/conflict action.
+- Don't reload the full task detail or rerender the whole table for each small selection; measure server, network and render time separately.
 
-```js
-RCUI.html('业务详情', detailHtml, {
-    dialogSize: 'wide'
-});
-```
+## 6. Diagnose before adding UI wrappers
 
-Do not calculate layer coordinates or write a second centering system.
-
-## 7. Controlled choices
-
-Render finite catalogs as controls rather than editable code strings:
-
-```js
-const productChoices = catalog.map((item) => ({
-    value: item.code,
-    label: item.code + ' · ' + item.name
-}));
-
-const productGrid = RCUI.choiceGrid(
-    'product_codes[]',
-    productChoices,
-    selectedCodes,
-    { className: 'rc-choice-grid-wide' }
-);
-```
-
-If selection count is large, use a searchable selector or grouped list rather than hundreds of always-visible checkboxes.
-
-## 8. Row operation menus
-
-Keep the table operation column narrow and put multiple actions in a framework menu:
-
-```js
-table.on('tool(rowTable)', async function (event) {
-    if (event.event !== 'actions') {
-        return;
-    }
-
-    const action = await RCUI.actionMenu('记录操作 · ' + event.data.name, [
-        { key: 'detail', label: '查看详情', icon: 'layui-icon-read' },
-        { key: 'edit', label: '编辑资料', icon: 'layui-icon-edit' },
-        { key: 'disable', label: '停用', icon: 'layui-icon-close', danger: true }
-    ]);
-
-    if (!action) {
-        return;
-    }
-    await runAction(action, event.data);
-});
-```
-
-Avoid a row full of links that wrap, disappear, or create a wide table.
-
-## 9. Human-readable task and log details
-
-- Show summary, status, time, actor, reason, and business identifiers as columns or key-value rows.
-- Use technical codes and hashes as secondary audit text.
-- Flatten structured input into sections such as “业务输入”, “AI结果”, and “平台契约”.
-- Long keys and values should use stacked label/value rows with `overflow-wrap: anywhere`.
-- Keep raw JSON in a collapsible advanced view only when operators genuinely need it.
-
-## 10. Common failure diagnoses
-
-| Symptom | Typical cause | Corrective pattern |
+| Symptom | Check first | Fix within existing components |
 | --- | --- | --- |
-| Archive/status filter changes only after 5 seconds | Native `change` bound to a Layui-rendered select | Add `lay-filter`, listen with `form.on('select(...)')`, query immediately |
-| New options exist in DOM but are not visible | Dynamic select was not re-rendered | Call `form.render('select')` after updating options |
-| Dialog is centered incorrectly | Page CSS or JavaScript recalculates layer position | Remove custom positioning; let Layui center it |
-| Long form falls below the viewport | Narrow fixed width and uncontrolled content height | Use a wider preset, responsive columns, and one scrollable content region |
-| Every iframe page has two scrollbars | Shell, iframe document, and inner list all own vertical scroll | Shell overflow hidden; iframe document owns scroll; list grows naturally |
-| Row actions cannot be opened or are clipped | Inline action overflow or ancestor clipping | Use a narrow action trigger plus framework action menu |
-| Copying text is interrupted | Poll replaces the full view during interaction | Pause only automatic commits during active interaction |
-| A late poll restores the old filter | Requests have no ownership or sequence | Add a monotonic sequence and commit only the latest query |
-| Expired login displays raw `UNAUTHORIZED` | Each iframe handles 401 independently | Reuse shared refresh lock and one top-level login redirect |
+| Choice works only once | Duplicate native/skin handlers, stale checked state | One event owner and controlled render lifecycle |
+| Filter waits for polling | Native `change` on rendered select or shared poll guard | Framework select event, independent manual request |
+| Page shows old data after a change | Late poll, cached choices, old static preload | Sequence/reconcile requests, refresh dependencies, verify served asset |
+| Pagination remains at bottom | Wrong scroll owner, render timing | Reveal actual list heading after manual pagination |
+| Menu extends below viewport | Anchoring, ancestor clip, unbounded height | Component placement, responsive width and internal scroll |
+| Names/buttons clipped or extra ellipsis | Global table line-height/overflow | Scoped content/operation cell styles |
+| Task finishes but badge/list does not | UI reading different or stale state | Shared state contract and terminal reconciliation |
+| API starts returning 429 while idle | Multiple hidden iframe timers | Lifecycle cleanup and bounded polling, not removal of all rate limits |
+
+Validate in the routed console, including a short viewport and slow/error responses. A DOM element's presence or a screenshot of one successful click is not sufficient.

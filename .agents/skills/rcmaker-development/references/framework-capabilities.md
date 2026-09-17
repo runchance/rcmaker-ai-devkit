@@ -15,7 +15,7 @@
 3. `.agents/doc/md/` 下与任务对应的文档。
 4. `vendor/runchance/rcmaker-framework/src/` 当前安装版本源码。
 
-文档描述用途，源码决定当前版本实际行为。两者冲突时先按源码处理，并指出文档差异。
+以上是检索顺序，不是让遗留业务代码凌驾于框架契约。相邻实现用于确认约定，不证明它一定正确。文档描述用途，源码决定当前版本实际行为；冲突时按当前源码核实并指出差异，不照抄已知绕过组件或有缺陷的用法。
 
 ## 项目能力地图
 
@@ -125,7 +125,7 @@ return $req->D($path, $downloadName);
 | 验证码 | `$req->captcha()`, `$req->captchaCheck()` | `config/captcha.php`, `module/captcha.md` |
 | 短信验证码 | `$req->sms()` | `config/sms.php`, `module/sms.md` |
 | 邮件 | `mailer()` / `ML()` | `config/mailer.php`, `module/mailer.md` |
-| 队列 | `queue()->send()` | `config/queue.php`, `queue.md` |
+| 队列（当前为 Redis 后端） | `queue()->send()`；先确认部署选型 | `config/queue.php`, `queue.md` |
 | 分页 | SDB `paginate()` / `RC\Helper\Paginator` | `module/paginator.md` |
 | 外部 HTTP | `curl()` / `curl(true)` | `module/curl.md` |
 | Excel | `xlsx()` / `X()` | `module/excel.md` |
@@ -189,7 +189,7 @@ return $req->D($path, $downloadName);
 
 | 助手 | 用途 |
 | --- | --- |
-| `base_path()` | 项目根目录 |
+| `base_path()` | 代码根目录；封装模式可指向 PHAR 内，不用于外置持久数据 |
 | `phar_path()` | 源码模式下的项目根目录；封装模式下的可执行文件所在目录，用于外置 `data/` |
 | `runtime_path()` | 运行时目录 |
 | `public_path()` | 公共资源目录 |
@@ -230,3 +230,5 @@ return $req->D($path, $downloadName);
 - 把 Request、Response、用户信息放进静态属性或单例。
 
 在 rcmaker 生产业务代码中，这些属于阻断性信号：能由框架覆盖的必须改为框架能力。只有非 HTTP 序列化等用途或框架确无能力时才允许保留，并应留下清楚依据。测试目录不受此语法限制。
+
+审计必须看调用语义：`$req->header()` 是框架请求方法，不是原生 `header()`；框架返回的语句对象不等于新建 PDO 连接；算法正则不是外部输入验证。技能扫描器的命中是复核线索，不能为消除误报重写正确代码，更不能把“零命中”当成功证明。
