@@ -36,6 +36,8 @@ composer require illuminate/events
 
 > 只载入 bootstrap 还不够。模型首次使用前，仍然要先执行一次 `DB('think')` 或 `DB('laravel')`，这样才会把当前 ORM 的连接和模型运行环境初始化好。`DB()` 属于原生数据库支持层，用法可参考 [md/db/frame.md](md/db/frame.md)
 
+> 这里的 `DB()` 是框架公开助手，按需取得 ORM 环境，不是让模型自行调用 `RC\Helper\Db\Think::start()` 或 `Laravel::start()`。支持类的注册与启动由框架负责；模型只定义和执行应用业务，不能用手动启动支持类的方式掩盖配置缺失。
+
 `thinkORM` 使用请参考 [thinkORM](https://www.kancloud.cn/manual/think-orm/1258043)，`Eloquent ORM` 使用请参考 [Eloquent ORM 官网](https://laravel.com/docs/8.x/eloquent) 或 [Eloquent ORM 中文](https://learnku.com/docs/laravel/8.x/eloquent/9406)。
 
 ## `thinkORM` 模型示例

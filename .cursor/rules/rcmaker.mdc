@@ -8,4 +8,8 @@ alwaysApply: true
 
 Before implementation, read `AGENTS.md` and `.agents/skills/rcmaker-development/SKILL.md`. Load the task-specific references selected by the Skill and the corresponding `.agents/doc/` pages.
 
+Read the project's `./PROJECT_CONTEXT.md` before starting or resuming work. Create it for substantive development if absent and update it at milestones and before final responses or handoffs, following the Skill's `references/project-context.md`. Keep this shared file at the project root; preserve project-specific contents and never store secrets or raw conversations.
+
 Reuse all applicable rcmaker components. Do not duplicate framework validation, data access, HTTP, response, cache, Session, Token, Queue, process or static application capabilities. Keep Windows development code compatible with configurable Linux multi-process production deployments.
+
+Project tests and diagnostic scripts must use PHP only, never Python/py/pytest or a non-PHP test runner. Native-client test exceptions mean native PHP clients only. Database adapter startup belongs to framework bootstrap configuration: never call `Medoo::start()` / `Think::start()` / `Laravel::start()` or aliased equivalents from application code, including models and application bootstraps.

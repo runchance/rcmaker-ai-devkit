@@ -24,6 +24,7 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 - 正确处理多应用、APP 进程组、静态应用、静态预加载和独立资源配置。
 - Windows 开发代码兼容 Linux 多进程生产环境，以及可切换的 SQLite、MySQL、PostgreSQL、file cache 和 Redis。
 - AI 创建的测试、脚本、SQL、内部文档和生成文件统一归入 `data/`，不污染项目根目录。
+- 开发期间维护根目录 `PROJECT_CONTEXT.md`，记录进度、决策、验证和下一步，更换模型或会话后可继续开发。
 - SQLite 等文件型数据库统一使用 `phar_path() . '/data/database'`，兼容源码和独立二进制运行。
 - 代码保持正常格式、清晰命名和必要说明，方便开发人员阅读与审查。
 - 普通项目开发不修改 `vendor/`；只有开发人员明确授权的框架维护任务才允许例外。
@@ -90,6 +91,8 @@ git push origin v1.0.0
 
 安装后直接在支持的 AI 编程工具中打开 rcmaker 项目并提出开发需求。入口文件会引导 AI 读取对应 Skill、本地文档和当前项目源码。
 
+AI 开始实质开发时会在目标项目创建或读取 `./PROJECT_CONTEXT.md`，开发中和交接前持续更新。它是根目录文档的明确例外，不随通用安装包分发，不覆盖项目已有上下文，也不进入默认二进制构建；其他辅助文档仍放 `data/docs/`。
+
 对于不会自动读取项目规则的模型，可以在首次对话中说明：
 
 ```text
@@ -140,6 +143,7 @@ The package is used during development only. It does not affect application runt
 - Multi-application, APP process-group, static-application, and static-preload guidance.
 - Windows development compatibility with Linux multi-process production deployments and configurable database/cache drivers.
 - Clear file placement rules for application code and AI-created tests, scripts, SQL, documents, and generated artifacts.
+- A shared root `PROJECT_CONTEXT.md`, read before resuming and updated during development, to carry progress, decisions, verification and next steps across models and sessions. It belongs to the target project, is not shipped or overwritten by the generic DevKit, and is excluded from default binary builds.
 - `phar_path() . '/data/database'` for SQLite and other runtime file databases, keeping source and packaged execution consistent.
 - Human-readable code, documentation requirements, and review-friendly implementation rules.
 - Read-only `vendor/` behavior for normal application work, with narrowly scoped framework-maintenance exceptions only when explicitly authorized.

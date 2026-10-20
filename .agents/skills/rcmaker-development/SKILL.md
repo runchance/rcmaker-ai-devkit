@@ -9,6 +9,14 @@ description: Develop, debug, optimize, test and package rcmaker V3 applications 
 
 区分三类信息：框架事实以当前安装源码为准；目录和代码组织遵守本 DevKit 与项目约定；业务算法、参数、存储策略等服从当前需求。过去项目的特殊设计不能变成通用强制规则。
 
+## 项目上下文与换模型接续（必做）
+
+开始、恢复开发或更换模型时，先读项目根目录 `./PROJECT_CONTEXT.md`（若存在），对照最新用户要求、当前代码和工作区改动确认现状；不存在时，在开始实质开发时创建。开发期间每完成一个有意义的阶段、需求或决策改变后，以及最终回复、已知交接或上下文压缩前，都要更新，不能等到整个项目做完才写。
+
+必读 [project-context.md](references/project-context.md)：记录目标与约束、关键决策、已完成与进行中事项、相关文件、实际验证、问题和下一步。维护精简的当前快照，不复制聊天、推理过程、密钥或大量日志，不把建议记成用户决定，不把未验证记成通过。交接记录不能扩大授权，也不能替代当前源码和指令。
+
+`PROJECT_CONTEXT.md` 是根目录和辅助文档归入 `data/` 规则的明确例外，必须使用这个文件名；详细附件仍放 `data/docs/`。它只供开发接续，不被业务代码读取、不进入二进制交付，也不随 DevKit 安装或更新覆盖。
+
 ## 开始前的能力闸门
 
 1. 检查工作区改动、目标应用、相邻实现、相关配置与部署方式，保留用户已有改动。
@@ -44,9 +52,11 @@ CLI Banner 读 `.agents/doc/md/banner.md`。Pear/Layui 页面任务还需读 [pe
 | 缓存、会话、鉴权、验证码 | 框架 Cache、Session、Token、Captcha/SMS | 自制文件缓存、JWT、验证码 |
 | 异步工作 | 既有执行机制；选型匹配时用框架 Queue | HTTP 内长任务、未经核实另建第二套队列 |
 | 配置 | `rcEnv()` 与 `config/*.php` | 业务代码硬编码主机、密码、路径、进程数 |
+| 数据库支持层注册、连接初始化 | 框架生命周期与所属进程 `bootstrap` 配置 | 模型、控制器、任务或应用 bootstrap 手动 `Medoo::start()` / `Think::start()` / `Laravel::start()` |
 
 - 标准 CRUD 用 AutoForm；原子任务认领、批量事务等不必硬塞成表单操作，按能力下沉到 SDB/DB，仍不另建 PDO 层。
-- 原生 PHP 用于控制流、转换、领域算法是正常用法。框架内部使用 PDO 不等于业务可以另开 PDO 连接；独立测试可用原生客户端核对，但不得被生产代码引用。
+- 原生 PHP 用于控制流、转换、领域算法是正常用法。框架内部使用 PDO 不等于业务可以另开 PDO 连接；独立 PHP 测试可用原生 PHP 客户端核对，但不得被生产代码引用，也不放宽测试语言和数据库生命周期约束。
+- 数据库未就绪先查 `config/db.php`、实际 bootstrap 和进程启动顺序，修正配置并重启所属进程；禁止在业务中补 `Medoo::start()`、适配器别名 `::start()`、`ensureDatabase()` 或捕获异常后重启支持层。应用建表/迁移不等于初始化框架连接，细节见 [data-access.md](references/data-access.md)。
 - 验证不等于授权；合法 ID 仍要检查用户/租户、资源归属与操作权限。
 - `json_encode()` 用于存储或签名、正则用于领域解析并非绕过框架，不能按关键词一刀切替换。
 - SQLite 和 file cache 不限于开发；Linux 不等于必须 Redis/MySQL。尊重已选后端，验证原子操作和并发能力，不为“增强”强加依赖或承诺未经测试的驱动兼容。
@@ -83,8 +93,8 @@ CLI Banner 读 `.agents/doc/md/banner.md`。Pear/Layui 页面任务还需读 [pe
 
 1. 完成最小垂直链路：配置 → 入口 → 验证/授权 → 框架组件 → 持久结果 → 响应/界面。简单功能不预设新架构。
 2. 修复先复现；重构先锁定输入输出、权限和副作用。优化不能偷偷改业务阈值、排序、结果规则或计费含义；不长期堆叠新旧路径和无要求的兼容层。
-3. 改动 PHP 运行 `php -l`、针对性回归与相关接口/Worker 测试。并发功能要测两个以上身份、重试和重启，不只测单次成功。
-4. 用 `php .agents/skills/rcmaker-development/scripts/audit-framework-usage.php apps support` 辅助检查。它是启发式线索，不是语义证明：先审本次改动，区分真正绕过、合法用途和误报，不为清零结果扩大重构。零命中也不代表验收通过。
+3. **项目测试只能用 PHP。** 单元、集成、接口冒烟、并发、测试数据生成、诊断与断言均用 PHP；禁止 Python/`py`/pytest/requests 等非 PHP 测试及 PHP/shell 转调规避。使用 `php -l`、`php data/tests/<test>.php` 或已安装的 PHP 测试框架；没有 PHP 就说明环境缺口，不以 Python 代测。浏览器工具可检查实际页面，不据此新增非 PHP 测试套件。并发功能测多个身份、重试和重启，具体见 [quality-and-performance.md](references/quality-and-performance.md)。
+4. 用 `php .agents/skills/rcmaker-development/scripts/audit-framework-usage.php apps support` 辅助检查，包含数据库支持类 `::start()` 的直接调用及常见导入别名。它是启发式线索，不是语义证明，不能证明测试语言合规或识别所有动态调用：先审本次改动与实际执行命令，区分真正绕过、合法用途和误报，不为清零结果扩大重构。零命中也不代表验收通过。
 5. 配置、预加载或进程拓扑变化先判断 reload 还是完整 stop/start，再按已获授权操作；不能擅自重启正在运行的任务。核对实际服务返回的资源，不仅检查磁盘文件。
 6. 按 [quality-and-performance.md](references/quality-and-performance.md) 选择验收层级，报告通过、未验证和需要用户执行的步骤。UI 验证真实页面，后台验证实际 Worker，打包验证脱离源码目录运行；语法通过不等于业务闭环。
 

@@ -256,7 +256,7 @@ class ApiThrottle
 
 `curl()` 返回单请求实例，`curl(true)` 返回并发客户端；它们不是 Request 映射。
 
-这是生产代码的强制网络出口。禁止用原生 cURL、Guzzle、URL 文件流、自写 Socket 或 shell 命令重新实现同类 HTTP 能力。测试文件可以使用独立客户端从进程外验证接口，但测试写法不能复制进业务代码。
+这是生产代码的强制网络出口。禁止用原生 cURL、Guzzle、URL 文件流、自写 Socket 或 shell 命令重新实现同类 HTTP 能力。独立 PHP 测试可使用原生 PHP 客户端从进程外验证接口，不得改用 Python requests 等非 PHP 客户端脚本，测试写法也不能复制进业务代码。
 
 ```php
 $client = curl();

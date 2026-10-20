@@ -120,7 +120,8 @@ Linux 若在 master fork 前预热，普通 reload 后新 Worker 仍可能继承
 
 - 先确认调用符合 AutoForm -> SDB -> 复杂 SQL 才 DB 的层级；AutoForm 内部同样依赖 SDB 支持。
 - `db.default_frame` 必须与 `.env [bootstrap]` 或进程 `bootstrap` 中载入的类一致。
-- Model 使用前需要执行 `DB('think')` 或 `DB('laravel')` 初始化对应 ORM。
+- 数据库支持层由框架启动流程加载，禁止在模型、控制器、任务或应用 bootstrap 中补 `Medoo::start()` / `Think::start()` / `Laravel::start()`；支持类未加载时修正配置及所属进程启动链，不添加 `ensureDatabase()` 兜底。
+- 既有 Think/Laravel ORM 项目可能需要通过公开助手 `DB('think')` / `DB('laravel')` 按需取得 ORM 环境，按当前版本核实；这不是直接调用适配器 `::start()` 的许可，也不是新业务绕过 AutoForm/SDB 的理由。
 - 普通自定义进程要显式配置它需要的 bootstrap。
 - Laravel/MongoDB 等可选能力要确认 Composer 依赖存在。
 

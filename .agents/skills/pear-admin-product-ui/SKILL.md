@@ -62,6 +62,10 @@ Before editing:
 
 In an RCMaker project, read [references/rcmaker-patterns.md](references/rcmaker-patterns.md) before implementation. For review or final QA, read [references/acceptance-checklist.md](references/acceptance-checklist.md).
 
+For RCMaker work, read and maintain the shared root `./PROJECT_CONTEXT.md` under [the development Skill's handoff rules](../rcmaker-development/references/project-context.md). Record relevant UI routes/assets, API contracts, actual page verification and pending work at milestones and before handoff; do not create a separate UI context file.
+
+Project tests, API smoke checks, fixtures and diagnostic scripts must be written and run in PHP only. Do not use Python/py/pytest/requests, Python HTTP servers or another non-PHP test suite, including through a PHP/shell wrapper. Browser tools may inspect and operate the live routed UI. Backend database bootstrap remains framework-owned: configure the owning process bootstrap, never call `Medoo::start()` / `Think::start()` / `Laravel::start()` or aliases from models or other application code.
+
 `RC`, `RCUI`, `rc-*` CSS and any sample asset paths are not guaranteed RCMaker/Pear APIs. Locate the actual installed assets and helper implementations; if absent, use the installed Layui/Pear components directly. Do not recreate a large helper library just to make an example compile. Frontend source belongs in the existing `public/` or `view/` structure, not a new root-level application directory.
 
 ## Core product rules

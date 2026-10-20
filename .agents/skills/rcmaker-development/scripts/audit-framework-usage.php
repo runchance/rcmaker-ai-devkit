@@ -67,6 +67,32 @@ function codeWithoutComments(string $code): string
     return $result;
 }
 
+/**
+ * Build the startup-call audit pattern for one PHP file, including simple import aliases.
+ *
+ * Use with comment-free source; this is a review aid, not full PHP name resolution.
+ * @param string $code Source returned by codeWithoutComments().
+ * @return string Regular expression for framework database adapter start() calls.
+ */
+function databaseBootstrapPattern(string $code): string
+{
+    $adapters = ['Medoo', 'Think', 'Laravel'];
+    $classes = $adapters;
+    foreach ($adapters as $class) {
+        $classes[] = 'RC\\Helper\\Db\\' . $class;
+    }
+
+    preg_match_all(
+        '/\buse\s+\x5c?RC\x5cHelper\x5cDb\x5c(?:Medoo|Think|Laravel)\s+as\s+([A-Za-z_][A-Za-z0-9_]*)\s*;/i',
+        $code,
+        $imports
+    );
+    $classes = array_unique(array_merge($classes, $imports[1]));
+    $names = array_map(static fn(string $class): string => preg_quote($class, '/'), $classes);
+
+    return '/(?<![A-Za-z0-9_\x5c])\x5c?(?:' . implode('|', $names) . ')\s*::\s*start\s*\(/i';
+}
+
 $files = [];
 foreach ($targets as $target) {
     $files = array_merge($files, collectPhpFiles($target, $skipPattern));
@@ -83,7 +109,13 @@ foreach ($files as $file) {
         continue;
     }
     $code = codeWithoutComments($contents);
-    foreach ($rules as [$id, $pattern, $message]) {
+    $fileRules = $rules;
+    $fileRules[] = [
+        'manual-db-bootstrap',
+        databaseBootstrapPattern($code),
+        '数据库支持层由框架 bootstrap 初始化；检查配置和所属进程启动顺序，不得在业务中手动调用 start() 或包装成初始化兜底。',
+    ];
+    foreach ($fileRules as [$id, $pattern, $message]) {
         if (!preg_match_all($pattern, $code, $matches, PREG_OFFSET_CAPTURE)) {
             continue;
         }

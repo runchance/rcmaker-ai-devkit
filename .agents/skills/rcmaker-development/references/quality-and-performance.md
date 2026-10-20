@@ -60,6 +60,12 @@ Do not optimize by weakening correctness or state isolation. Measure before and 
 
 ## Verification Ladder
 
+Project test code must be written and executed in PHP only. This includes unit/integration/API/concurrency tests, fixture generation, diagnostic probes, result comparisons and test HTTP clients/servers. Do not create or run `.py`/`.pyw`, Python/py/pytest/requests or other non-PHP test scripts, even through PHP or shell wrappers. Reuse an installed PHP test runner or write a readable `data/tests/<name>.php`; do not add a second language runtime just for testing.
+
+Run scripts with `php data/tests/<name>.php`; use the already installed PHPUnit/Pest runner when appropriate, without installing a runner for a trivial check. PHP tests may use native PHP HTTP clients or PDO for independent verification against isolated fixtures. This exception is limited to PHP tests and never permits application-side `Medoo::start()` or another database adapter bootstrap call. For integration tests, prefer a normally started rcmaker service or the project's existing PHP test bootstrap. If PHP or a required extension is unavailable, resolve or report that specific gap; do not substitute Python.
+
+Browser tools may operate and inspect the real page for visual/interaction acceptance. They do not authorize adding a separate Python/JavaScript test suite. Shell commands may launch PHP and inspect system state; assertions and test orchestration remain PHP. A developer exception must explicitly cover the test language for the current task; permission for an unusual file path is not such an exception.
+
 Run the smallest applicable layers and expand with risk:
 
 1. `php -l` on changed PHP files.
@@ -94,5 +100,5 @@ When evaluating RPS or latency:
 - No ambiguous application ownership or shared-port Host routing.
 - No new unbounded cache, queue, query, file read, or log volume.
 - Failure paths clean up transactions, locks, files and request context.
-- Tests cover the changed contract and process boundary.
+- PHP tests cover the changed contract and process boundary; no non-PHP test scripts were introduced or executed.
 - Performance claims include reproducible commands and error counts.

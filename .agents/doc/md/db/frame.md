@@ -12,6 +12,8 @@ load[] = RC\Helper\Db\Laravel
 
 如果没有加载对应支持类，调用 `DB()` 或 `database()` 时会直接报错。
 
+> **配置支持类，不要在业务中手动启动。** 框架会在所属进程的 bootstrap 阶段调用支持类的 `start()`。模型、控制器、任务及应用自己的 bootstrap 不应调用 `Medoo::start()`、`Think::start()` 或 `Laravel::start()`，也不要封装成 `ensureDatabase()` 兜底。遇到“支持类未加载”时，检查实际生效的 bootstrap 配置、进程归属及加载顺序，再重启对应进程；建表、迁移和种子数据则是另一类应用职责。
+
 如果你启用了 `RC\Helper\Db\Laravel`，但没有安装 `illuminate/database`，启动阶段也会直接报错，而不是静默跳过。
 
 开启 `RC\Helper\Db\Laravel` 需要先安装 `illuminate/database`：
