@@ -2,28 +2,36 @@
 
 rcmaker 支持 `thinkORM` 和 `laravelORM(Eloquent ORM)`。每个数据库表都可以对应一个模型类，通过模型完成查询、写入、关联等操作。
 
-在使用前，请先通过 `./.env` 的 `[bootstrap]` 配置，或 `config/bootstrap.php` 载入 `RC\Helper\Db\Think` 或者 `RC\Helper\Db\Laravel`。
+ThinkORM 需要先通过 Composer 安装 4.x 稳定版：
+
+```bash
+composer require "topthink/think-orm:^4.0.51"
+```
+
+按需选择一种 ORM，通过 `./.env` 的 `[bootstrap]` 配置，或在 `config/bootstrap.php` 原有列表中加入对应支持类。保留项目已有的 Session 等初始化项，不要为了启用 ORM 清空整个列表。
 
 ```
 [bootstrap]
+load[] = RC\Session
 load[] = RC\Helper\Db\Think
 ```
 
 ```
 [bootstrap]
+load[] = RC\Session
 load[] = RC\Helper\Db\Laravel
 ```
 
 如果使用 `RC\Helper\Db\Laravel`，需要先安装 `illuminate/database`。
 
 ```bash
-composer require illuminate/database
+composer require illuminate/database:13.40.0
 ```
 
-如果 `laravelORM` 要连接 `mongodb`，还需要额外安装 `jenssegers/mongodb`。
+如果需要 MongoDB，先在实际运行项目的 PHP 中启用 `ext-mongodb`，再安装官方集成包；不再使用旧 `jenssegers/mongodb`。文档模型继承 `RC\Model\MongoDB`，仍使用同一个 Laravel bootstrap，不手动创建客户端或注册 Laravel ServiceProvider。[官方安装说明](https://www.mongodb.com/docs/drivers/php/laravel-mongodb/current/get-started/)
 
 ```bash
-composer require jenssegers/mongodb
+composer require mongodb/laravel-mongodb:5.12.0
 ```
 
 并且需要在 `./.env` 的 `[db]` 下正确配置相应数据库。
@@ -31,14 +39,14 @@ composer require jenssegers/mongodb
 > Eloquent ORM 要支持模型观察者，还需要额外安装 `illuminate/events`
 
 ```bash
-composer require illuminate/events
+composer require illuminate/events:13.40.0
 ```
 
-> 只载入 bootstrap 还不够。模型首次使用前，仍然要先执行一次 `DB('think')` 或 `DB('laravel')`，这样才会把当前 ORM 的连接和模型运行环境初始化好。`DB()` 属于原生数据库支持层，用法可参考 [md/db/frame.md](md/db/frame.md)
+> ThinkORM 和 Eloquent 的模型环境均由框架 bootstrap 初始化。控制器和模型不需要先调用 `DB('think')` 或 `DB('laravel')`；连接在实际需要时建立。参见 [数据库支持层](md/db/frame.md)。
 
-> 这里的 `DB()` 是框架公开助手，按需取得 ORM 环境，不是让模型自行调用 `RC\Helper\Db\Think::start()` 或 `Laravel::start()`。支持类的注册与启动由框架负责；模型只定义和执行应用业务，不能用手动启动支持类的方式掩盖配置缺失。
+> 模型只定义和执行应用业务，不调用 `Medoo::start()`、`Think::start()`、`Laravel::start()`，也不自行创建 Capsule、设置全局 resolver 或重新启动 ORM。配置缺失应修正 bootstrap，而不是在业务代码中补初始化。
 
-`thinkORM` 使用请参考 [thinkORM](https://www.kancloud.cn/manual/think-orm/1258043)，`Eloquent ORM` 使用请参考 [Eloquent ORM 官网](https://laravel.com/docs/8.x/eloquent) 或 [Eloquent ORM 中文](https://learnku.com/docs/laravel/8.x/eloquent/9406)。
+ThinkORM 4.x 已重构模型层，旧项目应按 [上游升级说明](https://github.com/top-think/think-orm/tree/v4.0.51) 检查自定义模型；常用的 `RC\Model\Think` 入口保留。旧内部命名空间 `RC\Helper\Db\think\...` 应改为上游 `think\...`，仅旧 `Model`、`facade\Db`、`db\Raw` 类名保留兼容入口。Eloquent 用法参见 [官方文档](https://laravel.com/framework/docs/13.x/eloquent)。已锁定 Illuminate 13.39.0 的项目可继续使用，相关包应采用同一已验证版本。
 
 ## `thinkORM` 模型示例
 
@@ -51,10 +59,13 @@ use RC\Model\Think as ThinkModel;
 
 class user extends ThinkModel
 {
-    protected $table = 'users';
-    protected $pk = 'id';
-    public $timestamps = false;
+    /** 指定表、主键及时间戳行为；模型初始化由框架完成。 */
+    protected function getOptions(): array
+    {
+        return ['table' => 'users', 'pk' => 'id', 'autoWriteTimestamp' => false];
+    }
 
+    /** 获取当前用户的日志。 */
     public function log()
     {
         return $this->hasOne('app\index\model\log', 'user_id');
@@ -74,10 +85,13 @@ use RC\Model\Think as ThinkModel;
 
 class log extends ThinkModel
 {
-    protected $table = 'log';
-    protected $pk = 'id';
-    public $timestamps = false;
+    /** 指定日志表，不自动写入时间戳字段。 */
+    protected function getOptions(): array
+    {
+        return ['table' => 'log', 'pk' => 'id', 'autoWriteTimestamp' => false];
+    }
 
+    /** 获取日志对应的用户。 */
     public function user()
     {
         return $this->belongsTo('app\index\model\user', 'user_id', 'id');
@@ -88,7 +102,7 @@ class log extends ThinkModel
 
 > 至此就完成了模型 `user` 和 `log` 的关联。
 
-如果要改成 `Eloquent ORM`，则 `./apps/index/model/log.php` 和 `./apps/index/model/user.php` 需要同时改为继承 `LaravelModel`，并把主键属性改为 `protected $primaryKey = 'id';`。
+如果改用 Eloquent，两个模型都应继承 `RC\Model\Laravel`，并按 Eloquent 规范定义属性和关系，不能只替换父类。下面仅展示 `user` 的基本配置，不包含前面的关联关系：
 
 ```php
 <?php
@@ -114,9 +128,8 @@ use app\index\model\user;
 class test{
 	public function index($req)
     {
-        DB('think'); // 初始化 thinkORM
         $userinfo = user::find(1); // 获取 ID 为 1 的 user 表数据
-        $log = user::find(1)->log; // 获取关联 log 表的数据
+        $log = $userinfo?->log; // 先处理用户不存在的情况，避免对 null 取属性
         return $req->json($log);
     }
 }
@@ -132,23 +145,18 @@ namespace app\index\controller;
 class test{
 	public function index($req)
     {
-		DB('think'); // 初始化 thinkORM
 		$User = $req->M('user');
         $userinfo = $User::find(1); // 获取 ID 为 1 的 user 表数据
-        $log = $User::find(1)->log; // 获取关联 log 表的数据
+        $log = $userinfo?->log;
         return $req->json($log);
     }
 }
 ?>
 ```
 
-如果当前模型继承的是 `RC\Model\Laravel`，这里就要把初始化改成：
+模型默认放在 `apps/{app}/model/`；`$req->M('user')` 按当前应用取得新模型实例，不会重新初始化数据库。自定义 `app.apps_path` 时，模型助手与控制器使用同一个配置根目录；Linux 本机目录中的字面反斜杠不是路径分隔符，不应自行替换后再加载。
 
-```php
-DB('laravel');
-```
-
-> 注意：rcmaker 启动后默认不会直接初始化模型所需的数据库连接。使用模型前需要先初始化对应 ORM；如果控制器里用到模型的地方比较多，可以通过中间件统一初始化，参考 [md/middleware.md](md/middleware.md)
+> 普通业务优先使用 SDB 和自动表单。确需模型关联或 ORM 特有功能时再使用模型，不要重复创建数据库管理器或手动启动支持类。
 
 
 

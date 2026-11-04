@@ -1,190 +1,117 @@
-﻿# 邮件发送组件
+# 邮件发送
 
-rcmaker 内置邮件发送组件 `RC\Helper\Mailer`，常用入口是 `mailer()`。
+使用 `mailer()` 或 `ML()`，无需另装邮件组件。底层复用原版 PHPMailer，RCMAKER 负责草稿隔离与连接释放。
 
-底层基于 PHPMailer 封装，支持：
+> **一封邮件，保存一个对象。**每次 `mailer()` 都返回新对象；不要分开调用 `mailer()->to(...)`、`mailer()->body(...)`、`mailer()->send()` 来拼一封邮件。
 
-- `smtp`
-- `mail`
-- `Sendmail`
+## 配置 SMTP
 
-## 配置文件
-
-配置文件位于 `config/mailer.php`。当前仓库示例如下：
+在 `config/mailer.php` 配置连接。以下为需要账号认证的 STARTTLS 示例；主机、端口和加密方式以服务商要求为准，账号密码放在部署配置中。
 
 ```php
 <?php
 return [
     'default' => [
         'Mailer' => 'smtp',
-        'Host' => 'smtp.example.com',
-        'SMTPAuth' => false,
-        'Username' => 'user@example.com',
-        'Password' => 'secret',
-        'SMTPSecure' => '',
-        'Port' => 25,
+        'Host' => rcEnv('mail.host', 'smtp.example.com'),
+        'Port' => rcEnv('mail.port', 587),
+        'SMTPAuth' => true,
+        'Username' => rcEnv('mail.username', ''),
+        'Password' => rcEnv('mail.password', ''),
+        'SMTPSecure' => 'tls',
+        'Timeout' => 10,
+        'SMTPKeepAlive' => false,
         'SMTPDebug' => 0,
-        'Debugoutput' => 'error_log',
-        'Exception' => true,
+        'Exception' => false,
         'Language' => 'zh_cn',
         'CharSet' => 'utf-8',
-    ],
-    'custom1' => [
-        'Mailer' => 'mail',
-        'SMTPDebug' => 0,
-        'Exception' => true,
-    ],
-    'custom2' => [
-        'Mailer' => 'Sendmail',
-        'SMTPDebug' => 0,
-        'Exception' => true,
     ],
 ];
 ```
 
-说明：
+`tls` 通常对应 STARTTLS，`ssl` 对应隐式 TLS，不能只改端口而不核对服务商要求。保持证书和主机名校验，不要用关闭校验来解决部署证书问题。也支持 `mail`、`sendmail`、`qmail`，但这些本地传输需要系统提供邮件程序；打包 PHP 不会自动安装邮件服务器。
 
-- `Mailer` 的可选值按当前实现使用 `smtp`、`mail`、`Sendmail`。
-- `Exception` 即使为 `true`，通过 `RC\Helper\Mailer` 封装发送失败时也会返回 `false`，错误信息可通过 `e()` / `getError()` 获取。
-- `mailer('custom1')` 这类调用会按连接名缓存 helper 实例。
+## 发送一封邮件
 
-## 基本用法
+以下代码放在控制器动作内，`$req` 由框架传入。示例地址替换为服务商允许的发件地址和实际收件人。
 
 ```php
 $mail = mailer();
-$send = $mail->from('sendTest@gmail.com', 'tom')
-    ->to('receiveTest@gmail.com')
-    ->subject('RC Mailer Test')
-    ->body('RC Mailer Test')
-    ->send();
-
-if (!$send) {
-    return 'Mailer Error: ' . $mail->e();
+try {
+    $sent = $mail->from('service@example.com', 'Service')
+        ->to('customer@example.com')
+        ->subject('报告已生成')
+        ->body('<p>您的报告已生成。</p>')
+        ->send();
+    if (!$sent) {
+        // 在服务端记录 $mail->getError()，不要把账号、路径或上游原始错误返回给客户。
+        return $req->json(['error' => 'mail_submit_failed'])->withStatus(502);
+    }
+    return $req->json(['submitted' => true]);
+} finally {
+    $mail->close();
 }
-
-return 'Message sent!';
 ```
 
-切换连接：
+`send()` 返回布尔值，即使配置 `Exception => true` 也一样；但构建草稿时，无效地址等仍可能抛出邮件异常。成功表示提交接口接受，不保证最终送达。读取错误必须使用刚才发送的同一个对象，并在 `close()` 或开始下一封草稿之前读取。
 
-```php
-$mail = mailer('custom1');
-```
+## 地址、附件与纯文本
 
-发送 HTML 邮件：
+这些方法都作用于同一个 `$mail`，可在发送前组合使用：
 
 ```php
 $mail = mailer();
-$send = $mail->from('sendTest@gmail.com', 'tom')
-    ->to('receiveTest@gmail.com')
-    ->subject('RC Mailer Test')
-    ->isHtml(true)
-    ->msgHTML(file_get_contents(public_path() . '/mailertest.html'), public_path())
-    ->send();
-
-if (!$send) {
-    return 'Mailer Error: ' . $mail->e();
-}
-
-return 'Message sent!';
+$mail->from('service@example.com', 'Service');
+$mail->to(['tom@example.com', 'Jerry' => 'jerry@example.com']);
+$mail->cc('copy@example.com')->bcc('archive@example.com');
+$mail->subject('通知')->isHtml(false)->body('这是一封纯文本通知。');
 ```
 
-如果你想显式拿到一个独立的新对象，也可以这样：
+| 操作 | 方法与别名 |
+| --- | --- |
+| 收件人 / 发件人 | `to()` / `t()`；`from()` / `f()` |
+| 主题 / 正文 | `subject()` / `sb()` / `s($subject)`；`body()` / `b()` |
+| HTML 开关 | `isHtml()` / `ih()`，默认开启 |
+| 附件 | `addAttachment($path, $name)` / `a()`，支持路径列表或“下载名 => 路径” |
+| HTML 转换 | `msgHTML($html, $basedir)` / `mh()`，不是 HTML 清洗器 |
+| 发送 / 错误 | `send()` / `s()`；`getError()` / `e()` |
 
-```php
-$mail = mailer()->instance();
-```
-
-## 状态复用说明
-
-`mailer()` 会按连接缓存 helper 实例，但当前实现中每次 `send()` 结束后都会自动重置本次消息状态，因此不会把上一次发送的收件人、抄送、附件、正文等内容串到下一次发送里。
-
-这意味着大多数场景下直接复用 `mailer()` 即可，不必为了避免状态残留而强制调用 `instance()`。
-
-## 链式方法
-
-常用链式方法如下：
-
-```php
-// 添加附件；$path 可以是字符串，也可以是数组
-mailer()->addAttachment($path, $attachmentName);
-mailer()->a($path, $attachmentName);
-
-// 添加收件人；$email 可以是字符串，也可以是数组
-mailer()->to($email, $toName);
-mailer()->t($email, $toName);
-
-// 设置发件人
-mailer()->from($email, $fromName);
-mailer()->f($email, $fromName);
-
-// 设置主题
-mailer()->subject($subject);
-mailer()->sb($subject);
-mailer()->s($subject);
-
-// 设置正文
-mailer()->body($body);
-mailer()->b($body);
-
-// 设置是否为 HTML
-mailer()->isHtml($bool);
-mailer()->ih($bool);
-
-// 设置 HTML 内容；调用后 PHPMailer 会按其内置逻辑生成 HTML/AltBody
-mailer()->msgHTML($message, $basedir);
-mailer()->mh($message, $basedir);
-
-// 设置抄送与密送
-mailer()->cc($mail);
-mailer()->bcc($mail);
-
-// 发送邮件
-mailer()->send();
-mailer()->s();
-
-// 获取错误信息
-mailer()->getError();
-mailer()->e();
-```
-
-说明：
-
-- `s($subject)` 在传参时是“设置主题”的简写；`s()` 无参数时才表示“发送邮件”。
-- `msgHTML()` 适合直接加载完整 HTML 模板，并让底层自动生成纯文本备用内容。
-
-## 附件与批量地址示例
-
-```php
-mailer()->addAttachment([
-    public_path() . '/1.jpg',
-    'report.docx' => public_path() . '/report.docx',
-]);
-
-mailer()->to([
-    'tom@example.com',
-    'Jerry' => 'jerry@example.com',
-]);
-```
-
-## 错误处理
-
-推荐用 helper 的返回值和错误信息处理发送失败：
+附件路径、HTML 的基础目录必须由开发者控制。PHPMailer 不直接接受 `phar://` 附件路径；包内资源用框架路径函数读取字节，再通过当前草稿的原生接口添加：
 
 ```php
 $mail = mailer();
-
-if (!$mail->from('from@example.com', 'system')
-    ->to('to@example.com')
-    ->subject('test')
-    ->body('hello')
-    ->send()) {
-    return $mail->e();
-}
-
-return 'ok';
+$native = $mail->getMailer();
+$native->addReplyTo('support@example.com');
+$native->addStringAttachment('id,name' . "\n" . '1,Tom', 'report.csv', 'base64', 'text/csv');
+$native->AltBody = '您的报告已生成。';
+$mail->from('service@example.com')->to('customer@example.com')
+    ->subject('报告')->body('<p>请查收附件。</p>');
 ```
 
-## 备注
+上面只准备草稿；完成后仍通过 `$mail->send()` 发送并在 `finally` 中关闭。`getMailer()` 返回的原生对象只属于当前草稿，不要跨请求保存；直接调用原生发送方法不等同于经过完整的 RC 草稿生命周期。
 
-`RC\Helper\Mailer` 底层仍然是 PHPMailer 封装；如果需要更细粒度的 SMTP、认证、调试或 MIME 能力，可以参考 PHPMailer 官方文档：<https://github.com/PHPMailer/PHPMailer>
+## 批量发送与连接复用
+
+配置 `SMTPKeepAlive => true` 后，保留同一个对象顺序发送，最后再关闭：
+
+```php
+$mail = mailer();
+try {
+    foreach ($recipients as $address) {
+        if (!$mail->from('service@example.com')->to($address)
+            ->subject('通知')->body('有一条新通知。')->send()) {
+            throw new \RuntimeException('Mail submission failed.');
+        }
+    }
+} finally {
+    $mail->close();
+}
+```
+
+每次发送都会清空本封收件人、附件、正文等草稿字段，恢复配置默认值。正常成功的顺序发送可复用连接；失败或调用原生高级接口后，不把连接带到下一封。并发任务使用不同对象，不能重入修改正在发送的对象。
+
+`mailer('notifications')` 选择配置中的其他连接，但仍创建新对象。`instance()` 和 `clone` 也返回按当前配置创建的空草稿，不复制待发内容。
+
+> **不要自动重发失败邮件。**部分收件人可能已被接受，或服务器接收后才发生网络/回调错误；失败不等于无人收到。应结合服务端记录判断，避免重复投递。
+
+更多认证、DKIM、S/MIME 与 MIME 选项见 [PHPMailer 官方说明](https://github.com/PHPMailer/PHPMailer/tree/v7.1.1)。RC 保留原版协议实现，不另造一套邮件引擎。

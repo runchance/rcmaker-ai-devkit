@@ -1,118 +1,81 @@
-﻿# 监控器
+# 计时器
 
-rcmaker 内置了监控器组件 `stopwatch`，主要用于观察一段代码的执行耗时和内存占用。
+用 `RC\Stopwatch` 开始计时，`stopwatch($name)` 停止并读取结果。底层复用原版 Symfony Stopwatch，不需要联网或关闭任何 TLS 校验来测试。
 
-rcmaker 在框架本身已经集成了 `stopwatch`，因此可以查看框架阶段和控制器阶段的统计信息。
+## 统计一段代码
 
-说明：
-
-- `time` 的单位是毫秒。
-- 当前实现返回的是“事件总耗时”，不是“事件结束时刻”。
-- `memory` 返回的是事件结束时记录到的内存占用值，更适合做观察和对比，不是严格意义上的内存增量。
-
-1、监控框架本身(没有实际意义)
-
-`./.env` 设置 `app.count = true` (一般情况不用开启)
+下面是控制器动作内代码，`$req` 由框架传入：
 
 ```php
-<?php
-namespace app\index\controller;
-class test{
-    public function stopwatch($req){
-       $frameStopWatch =  stopwatch('__frame__'); //获取框架监控数据
-       $controllerStopWatch =  stopwatch('__controller__'); //获取控制器监控数据
-
-       return $req->json(['__frame__'=>$frameStopWatch ,'__controller__'=>$controllerStopWatch]);
-    }
-}
-?>
+\RC\Stopwatch::start('report:prepare', 'business');
+$sum = array_sum([1, 2, 3, 4]);
+$result = stopwatch('report:prepare');
+return $req->json(['sum' => $sum, 'measurement' => $result]);
 ```
 
-返回结构示例：
+返回 `time` 和 `memory`：
+
+| 字段 | 含义 |
+| --- | --- |
+| `time` | 已完成计时周期的总耗时，浮点毫秒；未开始的事件返回整数 0 |
+| `memory` | 各已完成周期结束时采样到的 PHP 已分配内存最大值，字节 |
+
+`memory` **不是内存净增、进程 RSS，也不保证捕获中途已释放的峰值**。计时器有自己的成本，短代码结果为 0 也可能只是采样精度；经 JSON 编码后的 `0.0` 也可能显示成 `0`，不能据此判断计时精度或推导整个接口 RPS。
+
+## 重叠计时
 
 ```php
-[
-    'time' => 12,     // 毫秒
-    'memory' => 2097152, // 字节
-]
+\RC\Stopwatch::start('import:total');
+\RC\Stopwatch::start('import:parse');
+$count = count([1, 2, 3]);
+$parse = stopwatch('import:parse');
+$total = stopwatch('import:total');
 ```
 
+停止内层不会删除仍在运行的外层。根分区全部空闲时，辅助函数会释放记录，避免常驻进程不断积累。
 
-2、监控控制器某段程序执行
+要保留事件明细，用 `Stopwatch::stop()` / `getEvent()`，最后显式 `reset()`。`lap()` 结束当前周期并立即开始下一周期；读取 duration 不会自动停止还在运行的事件。
+
+## 分区与明细
 
 ```php
-<?php
-namespace app\index\controller;
-use RC\Stopwatch;
-class test{
-    public function stopwatch($req){
-       	
-       	//开始自定义监测1
-        Stopwatch::start('user_custom_stopwatch_1');
-
-        // $curl->get('https://www.baidu.com/');
-
-        // $baidu = $curl->response;
-        $curl = curl();
-        for($i=0;$i<10;$i++){
-            
-            $curl->setOpt(CURLOPT_SSL_VERIFYPEER,FALSE);
-            $curl->setOpt(CURLOPT_SSL_VERIFYHOST,0);
-            $curl->get('https://www.qq.com/?q='.$i);
-            $qq = $curl->response;
-        }
-        
-
-        //结束自定义监测1
-        $count1 = stopwatch('user_custom_stopwatch_1');
-        $time1 = intval($count1['time'])/1000;
-        $memory1 = intval($count1['memory'])/1024/1024;
-        $res = ' <p> user_custom_stopwatch_1 load time is '. $time1.'s AND load memory is '.$memory1.'M';
-        
-        //开始自定义监测2
-        Stopwatch::start('user_custom_stopwatch_2');
-        
-        for($i=0;$i<10;$i++){
-            
-            $curl->setOpt(CURLOPT_SSL_VERIFYPEER,FALSE);
-            $curl->setOpt(CURLOPT_SSL_VERIFYHOST,0);
-            $curl->get('https://www.baidu.com/?q='.$i);
-            $baidu = $curl->response;
-        }
-        
-        //结束自定义监测2
-        $count2 = stopwatch('user_custom_stopwatch_2');
-        $time2 = intval($count2['time'])/1000;
-        $memory2 = intval($count2['memory'])/1024/1024;
-        $res.= ' <p> user_custom_stopwatch_2 load time is '. $time2.'s AND load memory is '.$memory2.'M';
-
-        return $res;
-    }
-}
-?>
+\RC\Stopwatch::openSection();
+\RC\Stopwatch::start('parse', 'import');
+$count = count([1, 2, 3]);
+\RC\Stopwatch::stop('parse');
+\RC\Stopwatch::stopSection('import');
+$events = \RC\Stopwatch::getSectionEvents('import');
+$milliseconds = $events['parse']->getDuration();
+\RC\Stopwatch::reset();
 ```
 
-## 常用静态方法
+第一次调用就可以打开分区。旧两参数写法 `stopSection($ignoredEvent, $id)` 和 `getSectionEvents($ignoredEvent, $id)` 仍保留，新代码用单个 ID 即可；无效分区会明确报错。
 
-当前常用入口有：
+## 框架统计与任务隔离
 
-- `RC\Stopwatch::start($eventName)` 开始一个计时事件
-- `RC\Stopwatch::lap($eventName)` 结束当前周期并立即开始下一周期
-- `stopwatch($eventName)` 停止并读取统计结果
-
-示例：
+需要观察框架和控制器阶段时，在现有环境配置中开启 `app.count=true`，再读取保留名称：
 
 ```php
-use RC\Stopwatch;
-
-Stopwatch::start('task');
-// ...
-$result = stopwatch('task');
+return $req->json([
+    'framework' => stopwatch('__frame__'),
+    'controller' => stopwatch('__controller__'),
+]);
 ```
 
-## 注意事项
+不开统计不会自动产生这些测量。保留的 `__frame__`、`__controller__` 和原生 `__root__` / `__section__*` 不作为业务事件名。
 
-- `stopwatch($eventName)` 调用时会停止该事件并返回结果，因此它更适合“一次开始，一次读取”的用法。
-- 如果你要分别统计多段逻辑，建议使用不同的事件名。
-- `app.count = true` 主要用于观察框架和控制器阶段，生产环境通常不建议长期开启。
+静态门面属于当前进程，不是协程/Fiber/异步上下文。彼此交叠的后台任务使用独立对象：
+
+```php
+$timer = new \RC\Helper\Stopwatch\Stopwatch(true);
+$timer->start('job');
+$value = array_sum([1, 2, 3]);
+$event = $timer->stop('job');
+$milliseconds = $event->getDuration();
+$timer->reset();
+```
+
+独立对象不会随 HTTP 请求自动清空，长期任务应控制事件数量并重置。生产环境通常关闭框架统计，只在需要定位问题时开启。
+
+旧 `RC\Helper\Stopwatch\...` 类名通过别名复用原版 [Symfony Stopwatch](https://symfony.com/doc/current/components/stopwatch.html)，默认独立引擎使用整数毫秒，构造参数 `true` 才启用小数精度；框架门面已启用小数精度。
 

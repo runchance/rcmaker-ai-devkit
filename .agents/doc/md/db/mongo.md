@@ -28,7 +28,7 @@ composer require jenssegers/mongodb
 composer require illuminate/pagination
 ```
 
-如果只使用 `thinkORM`，不需要安装这些 Laravel 组件，但仍然需要 PHP `mongodb` 扩展。
+如果只使用 ThinkORM，安装 `composer require "topthink/think-orm:^4.0.51"` 即可，不需要这些 Laravel 组件，但仍然需要 PHP `mongodb` 扩展。
 
 ## MongoDB 配置
 
@@ -75,12 +75,12 @@ class test
     public function think_mongo($req)
     {
         $db = DB('think', 'mongodb');
-        $db::table('test')->insert([
+        $db->table('test')->insert([
             'name' => 'tom',
             'age' => 23,
             'email' => 'tom@mail.com',
         ]);
-        return $req->json($db::table('test')->select());
+        return $req->json($db->table('test')->select());
     }
 }
 ```

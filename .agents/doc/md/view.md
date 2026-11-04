@@ -1,325 +1,145 @@
-﻿# 视图与模板
+# 视图与模板
 
-rcmaker 支持多种模板引擎，默认使用原生 PHP 模板 `Raw`。内置支持：
+前后端分离项目可以使用[独立静态应用](md/static.md)；需要服务端 HTML 时继续使用框架 view() / V()。模板按需加载，不参与普通 JSON 请求，也不要求另起前端服务。
 
-| 引擎 | 类名 | 是否内置 | 常用模板文件 |
-| --- | --- | --- | --- |
-| Raw | `RC\Helper\View\Raw` | 是 | `view/{app}/{template}.html` |
-| Smarty | `RC\Helper\View\Smarty` | 是 | `view/{app}/{template}.html` |
-| ThinkPHP | `RC\Helper\View\ThinkPHP` | 是 | `view/{app}/{template}.html` |
-| Blade | `RC\Helper\View\Blade` | 否 | `view/{app}/{template}.blade.php` |
-| Twig | `RC\Helper\View\Twig` | 否 | `view/{app}/{template}.html` |
+## 引擎选择
 
-`Blade` 和 `Twig` 需要额外安装：
+| handler | 当前集成/验证版本 | 安装方式 |
+| --- | --- | --- |
+| RC\Helper\View\Raw | 原生 PHP | 默认内置 |
+| RC\Helper\View\Smarty | Smarty 5.8.5 | 内置，同版本 Composer 优先 |
+| RC\Helper\View\ThinkPHP | ThinkTemplate 3.0.2 | 内置，同版本 Composer 优先 |
+| RC\Helper\View\Twig | Twig 3.30.0 | Composer 可选 |
+| RC\Helper\View\Blade | Illuminate View 13.40.0 | Composer 可选 |
 
-```bash
-composer require jenssegers/blade
-composer require twig/twig
+这些是当前适配的稳定版本，不表示任意新版本都零差异。只使用所需引擎，Twig/Blade 不必同时安装：
+
+```shell
+composer require twig/twig:3.30.0
+composer require illuminate/view:13.40.0
 ```
 
-## 配置视图引擎
+已验证的 Illuminate View 13.39.0 继续兼容，无需仅因升级框架而强制更新已有锁文件。
 
-配置文件：`config/view.php`
+旧 jenssegers/blade 不再是当前适配入口；它依赖旧 Illuminate，已有项目先检查约束再迁移。不要为模板安装整套 Laravel。
+
+## Raw：最小例子
+
+config/view.php：
 
 ```php
 <?php
-use RC\Helper\View\Raw;
-use RC\Helper\View\ThinkPHP;
-use RC\Helper\View\Smarty;
-use RC\Helper\View\Twig;
-use RC\Helper\View\Blade;
-
 return [
-    'handler' => Raw::class,
-    'suffix' => 'html',
-    'options' => [
-        // 不同模板引擎支持的配置不同，请参考对应引擎文档。
-    ],
-];
-```
-
-配置说明：
-
-| 配置 | 说明 |
-| --- | --- |
-| `handler` | 当前使用的模板引擎类。 |
-| `suffix` | Raw、Smarty、ThinkPHP、Twig 默认模板后缀。 |
-| `options` | 传递给模板引擎的配置。 |
-
-视图根目录默认为项目根目录下的 `view`，即 `view_path()` 返回的目录。
-
-## 控制器中使用视图
-
-控制器：`apps/index/controller/index.php`
-
-```php
-<?php
-namespace app\index\controller;
-
-class index
-{
-    public function view($req)
-    {
-        return $req->view('index', [
-            'name' => 'rcmaker',
-        ]);
-    }
-}
-```
-
-也可以使用简写：
-
-```php
-return $req->V('index', ['name' => 'rcmaker']);
-```
-
-模板文件：`view/index/index.html`
-
-```php
-<!doctype html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>RCmaker</title>
-</head>
-<body>
-hello <?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>
-</body>
-</html>
-```
-
-访问：
-
-```text
-http://127.0.0.1:8680/index/view
-```
-
-会渲染：
-
-```text
-view/index/index.html
-```
-
-`$req->view('index')` 中的 `index` 是模板名，不需要带文件后缀。
-
-## Raw 模板
-
-Raw 是默认模板引擎，直接使用 PHP 原生语法。
-
-配置：
-
-```php
-<?php
-use RC\Helper\View\Raw;
-
-return [
-    'handler' => Raw::class,
+    'handler' => \RC\Helper\View\Raw::class,
     'suffix' => 'html',
     'options' => [],
 ];
 ```
 
-模板：`view/index/index.html`
+view/index/profile.html：
 
 ```php
-hello <?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>
+<h1><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?></h1>
 ```
 
-Raw 不会自动转义输出，输出用户输入时应使用 `htmlspecialchars()`。
+index 应用控制器动作中，$req 由框架传入：
 
-## Smarty 模板
+```php
+return $req->V('profile', ['name' => '<Tom>']);
+```
 
-配置：
+读取 view_path()/index/profile.html，输出转义后的名字。入口不加后缀，支持 account/profile 子目录；应用来自已解析的请求上下文。自定义闭包路由不应凭空假定应用目录，优先转到所属应用控制器。
+
+Raw 不自动转义。模板、include 和编译产物都应视为可信可执行代码，不是允许用户上传模板的沙箱。
+
+配置本机模板和编译目录时保留真实路径：Windows 的 `\` 是分隔符，Linux 的字面 `\` 可能属于目录名，框架不会把 `views\` 裁成相邻的 `views`。模板入口仍写 `account/profile` 这样的逻辑相对路径，不接受 `..`、URL 或越界的子链接。兼容处理在 RC 层，第三方源码保持原样。
+
+## Smarty、ThinkTemplate、Twig 与 Blade
+
+切换 handler，不改变控制器调用。每个引擎的配置只使用对应选项，不能把上一引擎的 options 原样搬过去。
+
+Smarty 配置，下面使用显式模板转义：
 
 ```php
 <?php
-use RC\Helper\View\Smarty;
-
-return [
-    'handler' => Smarty::class,
-    'suffix' => 'html',
-    'options' => [
-        // 'cache_dir' => runtime_path().'/views/smarty/cache',
-        // 'compile_dir' => runtime_path().'/views/smarty/compile',
-    ],
-];
+return ['handler' => \RC\Helper\View\Smarty::class, 'suffix' => 'html', 'options' => []];
 ```
-
-模板：`view/index/index.html`
 
 ```smarty
-hello {$name}
+<h1>{$name|escape}</h1>
 ```
 
-## ThinkPHP 模板
-
-配置：
+ThinkTemplate 配置：
 
 ```php
 <?php
-use RC\Helper\View\ThinkPHP;
-
-return [
-    'handler' => ThinkPHP::class,
-    'suffix' => 'html',
-    'options' => [
-        // 'cache_path' => runtime_path().'/views/think/',
-    ],
-];
+return ['handler' => \RC\Helper\View\ThinkPHP::class, 'suffix' => 'html', 'options' => []];
 ```
-
-模板：`view/index/index.html`
 
 ```html
-hello {$name}
+<h1>{$name}</h1>
 ```
 
-## Blade 模板
-
-安装：
-
-```bash
-composer require jenssegers/blade
-```
-
-配置：
+Twig 配置，编译缓存可按需要指向外部运行目录：
 
 ```php
 <?php
-use RC\Helper\View\Blade;
-
-return [
-    'handler' => Blade::class,
-    'suffix' => 'html',
-    'options' => [],
-];
+return ['handler' => \RC\Helper\View\Twig::class, 'suffix' => 'html', 'options' => []];
 ```
-
-模板：`view/index/index.blade.php`
-
-```blade
-hello {{ $name }}
-```
-
-Blade 使用 `.blade.php` 作为模板后缀。控制器中仍然使用模板名：
-
-```php
-return $req->V('index', ['name' => 'rcmaker']);
-```
-
-## Twig 模板
-
-安装：
-
-```bash
-composer require twig/twig
-```
-
-配置：
-
-```php
-<?php
-use RC\Helper\View\Twig;
-
-return [
-    'handler' => Twig::class,
-    'suffix' => 'html',
-    'options' => [
-        // 'cache' => runtime_path().'/views/twig',
-        // 'debug' => false,
-    ],
-];
-```
-
-模板：`view/index/index.html`
 
 ```twig
-hello {{ name }}
+<h1>{{ name }}</h1>
 ```
 
-## 公共模板赋值
-
-除了在 `$req->view()` 第二个参数中传值，也可以使用 `RC\Helper\View::assign()` 设置公共变量：
+Blade 配置，模板文件改为 view/index/profile.blade.php：
 
 ```php
 <?php
-namespace app\index\controller;
-
-use RC\Helper\View;
-
-class index
-{
-    public function view($req)
-    {
-        View::assign([
-            'site_name' => 'RCmaker',
-            'version' => '1.0',
-        ]);
-
-        View::assign('name', 'rcmaker');
-
-        return $req->V('index');
-    }
-}
+return ['handler' => \RC\Helper\View\Blade::class, 'suffix' => 'html', 'options' => []];
 ```
 
-`View::assign()` 适合设置当前请求内的公共模板变量。框架会在渲染结束或渲染异常后清理这些变量，避免 Workerman/Swoole 长驻进程中串到下一个请求。
+```blade
+<h1>{{ $name }}</h1>
+```
 
-如果大量控制器都需要相同变量，可以在中间件中统一赋值：
+Blade 支持原生布局、include、转义及显式注册的组件；这里只集成 Illuminate View，不提供 Laravel Application。依赖 app/session/CSRF/鉴权/翻译服务的指令不会凭空具备相应服务。类组件用自身的 $this->view()，不误用需要请求参数的 RC 全局 view()。
+
+Smarty 3 升至 5 涉及命名空间、插件和配置迁移；不恢复 SmartyBC、模板 PHP 标签或任意 PHP 函数调用。详见 [Smarty 官方升级说明](https://smarty-php.github.io/smarty/stable/upgrading/)。Smarty 默认不全局自动转义，显式使用 escape；Twig/Blade 的原始 HTML 输出也需要审核。
+
+## assign：只供下一次同步渲染
 
 ```php
-<?php
-namespace support\middleware;
+\RC\Helper\View::assign('name', 'pending');
+return $req->V('profile', ['name' => 'explicit']);
+```
 
-use RC\Helper\View;
+显式参数优先；赋值在渲染时消费，成功或失败都会清空。**这不是请求级存储或协程隔离。**如果中间件赋值后提前返回 JSON/重定向，没有调用渲染，暂存值不会自动因请求结束而消失。
 
-class ViewData
-{
-    public function handle($request, callable $next)
-    {
-        View::assign('request_id', $request->id());
-        return $next($request);
-    }
+确需在中间件中 assign 时，使用 finally 清理当前驱动，不要假定不存在的 View::clear()：
+
+```php
+$handler = \RC\Config::get('view', 'handler');
+try {
+    \RC\Helper\View::assign('name', 'temporary');
+    return $next($req);
+} finally {
+    $handler::clear();
 }
 ```
 
-## 自定义路由中的视图
+前提是使用本文框架驱动；自定义驱动要提供相同契约。只需一次渲染的数据优先直接传第二参数，不依赖全局暂存。不要把请求、用户身份或数据库连接保存在复用引擎及 configure 闭包中。
 
-自动控制器寻址时，框架会根据当前应用渲染对应目录，例如 `index` 应用会使用：
+## 配置、缓存与单文件交付
 
-```text
-view/index/{template}.html
-```
+| 项目 | 规则 |
+| --- | --- |
+| 输入模板 | 遵守 view_path()，未外置时可读当前运行 PHAR 内模板 |
+| 编译/缓存 | 默认外部 runtime_path()/views，不写只读 PHAR 或公开目录 |
+| 编译缓存 | 可复用代码，不等于按用户隔离的页面输出缓存 |
+| Think 页面缓存 | 默认关闭；启用后必须正确区分应用、用户、语言等 cache_id |
+| Blade options | 仅 cache_path、cache、check_timestamps、configure |
+| configure | 用于注册原生插件/扩展，不捕获本次请求或私有用户数据 |
 
-自定义路由闭包没有明确控制器应用时，不建议直接依赖 `$req->view()` 自动推断应用。需要在自定义路由中渲染视图时，建议转到控制器方法，或确认当前请求已经有正确的应用上下文。
+修改引擎、编译语法、options 或 Composer 依赖后，清理对应编译缓存并重启进程；不在每个请求中反复修改全局配置。异常交给框架处理，生产环境关闭 debug，不向用户暴露模板路径和堆栈。
 
-## 异常处理
-
-模板文件不存在、模板语法错误、依赖缺失等错误会抛出异常，由框架自身异常处理流程接管。生产环境应关闭 `debug`，通过 `config/exception.php` 和 `config/app.php` 中的 `error_msg` 控制对外错误信息。
-
-视图层不直接输出错误页，也不吞掉异常。
-
-## 性能建议
-
-建议开启 OPcache：
-
-```ini
-opcache.enable=1
-opcache.enable_cli=1
-opcache.memory_consumption=128
-opcache.interned_strings_buffer=32
-opcache.max_accelerated_files=80000
-opcache.revalidate_freq=3
-```
-
-JIT 是否开启取决于业务负载，不建议在没有压测的情况下直接作为默认配置。
-
-在 cli 模式下，模板引擎实例会被复用。修改 `config/view.php`、模板引擎 options 或 Composer 依赖后，应重启服务。
-
-## 安全建议
-
-- 模板名不要直接来自用户输入，例如不要直接使用 `$req->get('tpl')` 作为模板名。
-- Raw 模板输出用户输入时必须手动转义。
-- 公开页面推荐使用默认转义能力更明确的 Blade 或 Twig。
-- 模板异常由框架异常处理器接管，生产环境不要向用户暴露绝对路径和堆栈信息。
-- 不要在模板变量中传递敏感对象、数据库连接或包含密钥的配置数组。
+Raw 的 html 文件可能含 PHP，但源码加密按 PHP 后缀收集；需要保护模板源码时使用 PHP 模板后缀并实际验证交付产物，不能因打成二进制就假定所有 HTML 中的 PHP 已加密。OPcache/JIT 根据目标运行时和业务测量配置，不把模板引擎升级宣传成无条件提速。

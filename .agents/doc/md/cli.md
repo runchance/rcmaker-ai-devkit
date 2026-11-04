@@ -4,7 +4,7 @@
 
 Linux、macOS 和 Windows 都统一使用 `php index.php start`。Windows 由框架内置主控按进程组启动主 APP、自定义 APP 和普通进程，适合本地开发验证；正式的多进程部署和资源治理仍建议使用 Linux。
 
-1. PHP 版本 8.1 及以上。
+1. PHP 8.5.x；新版不支持旧 PHP 版本。
 2. Linux 多进程模式必须安装 [pcntl 扩展](http://cn2.php.net/manual/zh/book.pcntl.php)；Windows 不需要。
 3. Linux 多进程模式必须安装 [posix 扩展](http://cn2.php.net/manual/zh/book.posix.php)；Windows 不需要。
 4. 推荐安装 [event 扩展](http://php.net/manual/zh/book.event.php)。

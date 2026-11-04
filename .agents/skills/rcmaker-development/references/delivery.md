@@ -2,6 +2,8 @@
 
 This repository and its `.agents/doc/` directory describe the current rcmaker V3 line. Do not introduce configuration or APIs from older releases.
 
+The current release targets PHP 8.5.x only, including CLI/FPM and packaged binaries. Use official stable third-party releases, never development branches or prereleases. Verify the installed framework requirements before migrating an older application; do not silently raise its runtime requirements.
+
 ## Distinguish The Artifacts
 
 | Purpose | Linux x86_64 example | Linux AArch64 example |

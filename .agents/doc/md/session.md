@@ -1,137 +1,125 @@
 # Session 管理
 
-## Session 配置文件
+Session 用于浏览器会话数据。框架负责初始化和响应前保存，业务使用 `$req->session()`，不要调用原生 `session_start()` 或自行初始化处理器。新接口默认鉴权仍优先使用 [JWT Token](md/module/token.md)。
 
-Session 配置文件为 `./config/session.php`。
+## 默认文件配置
+
+`config/session.php`，开发环境不依赖 Redis：
 
 ```php
 <?php
-use RC\Http\FileSessionHandler;
-use RC\Http\RedisSessionHandler;
-use RC\Http\RedisClusterSessionHandler;
-
 return [
-    'handler' => FileSessionHandler::class,
-    'config' => [
-        'file' => [
-            'save_path' => runtime_path() . '/sessions',
-        ],
-        'redis' => [
-            'host' => '192.168.128.132',
-            'port' => 6379,
-            'auth' => '',
-            'timeout' => 2,
-            'database' => '',
-            'prefix' => 'redis_session_',
-        ],
-        'redis_cluster' => [
-            'host' => ['127.0.0.1:9000', '127.0.0.1:9001', '127.0.0.1:9002', '127.0.0.1:9003', '127.0.0.1:9004', '127.0.0.1:9005'],
-            'timeout' => 2,
-            'auth' => '',
-            'prefix' => 'redis_session_',
-        ],
-    ],
+    'handler' => \RC\Http\FileSessionHandler::class,
     'session_name' => 'PHPSID',
+    'lifetime' => 1440,
+    'cookie_lifetime' => 0,
+    'cookie_path' => '/',
+    'domain' => '',
+    'secure' => false,
+    'http_only' => true,
+    'same_site' => 'Lax',
+    'use_strict_mode' => true,
+    'auto_update_timestamp' => false,
+    'max_data_size' => 1048576,
+    'gc_probability' => [1, 1000],
+    'config' => [
+        'file' => ['save_path' => runtime_path() . '/sessions'],
+    ],
 ];
 ```
 
-可以设置三种 Session 管理方式：
+HTTPS 部署应把 secure 设为 true；本机 HTTP 不要直接照搬 HTTPS Cookie 设置。`lifetime` 是服务端存储有效秒数，`cookie_lifetime` 是浏览器 Cookie 相对秒数，0 表示会话 Cookie，**不是时间戳**。浏览器关闭和服务端数据过期是两回事。
 
-- 文件形式：`FileSessionHandler::class`
-- Redis 形式：`RedisSessionHandler::class`
-- Redis 集群形式：`RedisClusterSessionHandler::class`
+| 配置 | 用途 |
+| --- | --- |
+| session_name / cookie_path / domain | 决定浏览器发送哪个 Cookie，不等于用户权限 |
+| http_only / same_site / secure | 限制脚本读取及跨站/HTTPS 发送；None 必须配 secure |
+| use_strict_mode | 格式合法但未保存过的客户端 SID 也会换成新 SID |
+| auto_update_timestamp | true 时续期已有存储，不自动滚动 Cookie 到期时间 |
+| max_data_size | 序列化字节上限；这里为 1 MiB |
+| gc_probability | 文件清理抽样；Redis 主要依靠 TTL |
 
-## Session 操作示例
+## 写入与读取
 
-```php
-<?php
-namespace app\index\controller;
-
-class index
-{
-    public function session_set($req)
-    {
-        $id = $req->get('id');
-        $session = $req->session();
-        if ($id) {
-            $session->set('id', $id);
-        }
-        return $session->get('id');
-    }
-
-    public function session_set_array($req)
-    {
-        $session = $req->session();
-        $session->put(['name' => 'tom', 'age' => 12]);
-        return 'hello ' . $session->get('name') . ' age ' . $session->get('age');
-    }
-
-    public function session_get_all($req)
-    {
-        return $req->json($req->session()->all());
-    }
-
-    public function session_del_one($req)
-    {
-        $session = $req->session();
-        $session->delete('id');
-        // 或者：$session->forget('name');
-        return $req->json($session->all());
-    }
-
-    public function session_del_array($req)
-    {
-        $session = $req->session();
-        $session->forget(['id', 'name', 'age']);
-        return $req->json($session->all());
-    }
-
-    public function session_del_return($req)
-    {
-        return $req->session()->pull('name');
-    }
-
-    public function session_has($req)
-    {
-        $session = $req->session();
-        $hasName = $session->has('name');
-
-        // 如果 name => null 也要返回 true，请使用：
-        // $hasName = $session->exists('name');
-
-        return $hasName ? 'exists' : 'not exists';
-    }
-}
-```
-
-## 助手函数
-
-`session($key = null, $default = null)` 或 `S($key = null, $default = null)`。
-
-一般建议使用 `Request` 函数映射，参看 [助手函数映射](md/request.md?id=助手函数映射)。
+以下片段放在控制器动作中，`$req` 由框架传入：
 
 ```php
-<?php
-namespace app\index\controller;
-
-class index
-{
-    public function session_set($req)
-    {
-        $name = $req->get('name');
-        if ($name) {
-            $req->S(['name' => $name]);
-        }
-        return $req->S('name', 'tom');
-    }
-
-    public function session_get_all($req)
-    {
-        return $req->json($req->S());
-    }
-}
+$data = validator()->input($req->post(), [
+    'name' => ['rule' => 'string', 'len' => [1, 32], 'options' => ['filter' => 'trim']],
+]);
+$session = $req->session();
+$session->put($data);
+return $req->json(['saved' => true]);
 ```
 
-> 当第一个参数为数组时表示设置 Session；当第一个参数为字符串时表示获取 Session 值；如果设置了第二个参数 `$default`，获取不到时会返回 `$default`。
+同一请求重复调用取得当前对象。之后的新请求只有携带同一 SID Cookie、指向同一存储，才能读取之前的数据：
 
-> 如果第一个参数为 `null`，默认获取所有 Session 值。
+```php
+$session = $req->session();
+return $req->json([
+    'name' => $session->get('name', 'guest'),
+    'all' => $session->all(),
+]);
+```
+
+## 常用操作
+
+| 方法 | 含义 |
+| --- | --- |
+| set(key, value) / put(array) | 设置一个值 / 批量合并 |
+| get(key, default) / all() | 读取值 / 全部数据 |
+| delete(key) / forget(key 或数组) | 删除一个或多个键 |
+| pull(key, default) | 读取后删除 |
+| flush() | 清空本次会话数据，不是全站所有会话 |
+| has(key) / exists(key) | has 对 null 为 false，exists 对已保存的 null 为 true |
+
+快捷入口是 `sessions($req, ...)` / `S($req, ...)`，不是全局 `session()`：
+
+```php
+$req->S(['theme' => 'dark']);
+$theme = $req->S('theme', 'light');
+$all = $req->S();
+return $req->json(['theme' => $theme, 'all' => $all]);
+```
+
+第一个参数为数组表示写入，为字符串表示读取，为 null 表示全部数据。第二参数只作读取默认值。写入快捷入口返回 null，不是新的 Session 对象。
+
+## 登录后更换 ID
+
+身份认证成功或权限提升后，换 ID 并删除旧会话；下面只展示轮换，不替代认证：
+
+```php
+$newId = $req->sessionRegenerateId(true);
+$req->session()->set('auth_level', 'verified');
+return $req->json(['rotated' => true]);
+```
+
+轮换后重新通过 `$req->session()` 取对象，不继续修改轮换前保存的旧引用。不要在响应中返回 SID，也不手工拼接 Session Cookie。
+
+## Redis 与多应用
+
+需要共享存储时，把 handler 改为 `RC\Http\RedisSessionHandler::class`，并在 config 下配置 redis 段；例如：
+
+```php
+$redisStorage = [
+    'host' => rcEnv('redis.host', '127.0.0.1'),
+    'port' => rcEnv('redis.port', 6379),
+    'auth' => rcEnv('redis.password', ''),
+    'timeout' => 2,
+    'read_timeout' => 2,
+    'database' => 0,
+    'prefix' => 'my-product:session:',
+];
+```
+
+上面只是配置段，保存为 `config['redis']`，保留顶层生命周期选项。Cluster 用 `RC\Http\RedisClusterSessionHandler::class` 和 `redis_cluster` 段，host 为节点数组、数据库为 0；实际部署再配置 ACL/TLS 等选项。不要在业务请求中切换全局后端、调用 start 或手工连 Redis。
+
+`bind_process` 不自动隔离 Session；不同应用要根据需要规划 Cookie 名称、Domain/Path 和存储前缀/目录。多个 Linux Worker 使用同一服务端存储才共享会话；这不是 PHP 对象共享。
+
+## 保存与并发边界
+
+未使用 Session 的请求不创建会话存储。框架在输出前提交，成功后才发布新 SID Cookie；保存失败应进入异常处理，不能捕获后继续返回登录成功，也不能无条件重试可能已写入的操作。
+
+只保存标量、null 和数组，不放对象、资源、循环引用或整个请求。默认最多 64 层、65536 个遍历节点；损坏或超限旧数据会报错，不悄悄当空会话。
+
+文件操作的锁与原子发布**不是整次请求的读改写事务**。同 SID 并发请求仍可能覆盖彼此修改，不用 Session 做余额、库存或原子计数。runtime 下会话属于可清理运行状态，清理会让用户重新登录；客户数据库和持久文件仍放外部 data，不能一同清除。

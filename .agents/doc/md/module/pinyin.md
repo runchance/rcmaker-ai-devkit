@@ -1,116 +1,76 @@
-﻿# 拼音生成组件
+# 拼音转换
 
-rcmaker 内置了拼音生成组件，用于把中文文本转换成拼音或拼音首字母。常用入口有：
-
-- `pinyin()`
-- `PY()`
-
-这两个 helper 都会返回 `RC\Helper\PinYin` 的新实例。
+使用 `pinyin()` 或 `PY()`，无需另装组件，需要 PHP `mbstring`。旧字符串方法继续保留；词组、姓氏和多音字使用完整转换器，底层词库来自原版 `overtrue/pinyin`。
 
 ## 基本用法
 
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function pinyin($req)
-    {
-        $py = PY();
-        $word = '我爱中国';
-        return $py->TransformWithoutTone($word, '');
-    }
-}
-```
-
-访问 `http://localhost:8680/test/pinyin` 会输出：`woaizhongguo`
-
-## 初始化参数
+下面是控制器动作内的代码，`$req` 由框架传入：
 
 ```php
-PY($charset = 'utf-8')
+$py = pinyin();
+return $req->json([
+    'plain' => $py->TransformWithoutTone('我爱中国'),
+    'tone' => $py->TransformWithTone('我爱中国'),
+    'initials' => $py->TransformUcwords('我爱中国', '-'),
+]);
 ```
+
+结果分别是 `woaizhongguo`、`wǒ ài zhōng guó `（末尾有空格）和 `W-A-Z-G`。
+
+## 原有字符串方法
+
+| 方法 | 默认分隔符 | 非汉字默认处理 |
+| --- | --- | --- |
+| `TransformWithoutTone($text, $delimiter = '', $outside_ignore = true)` | 空字符串 | 忽略 |
+| `TransformWithTone($text, $delimiter = ' ', $outside_ignore = false)` | 空格 | 保留 |
+| `TransformUcwords($text, $delimiter = '')` | 空字符串 | 忽略，返回大写首字母 |
+
+前两种方法在**每个已转换的汉字后面**追加分隔符，包括最后一个字；不会自动去掉尾部分隔符。用引号显示边界更容易看清：
 
 ```php
-$py = pinyin('utf-8');
+$py = PY();
+$values = [
+    'ignored' => $py->TransformWithoutTone('我爱RCmaker', '-'),
+    'preserved' => $py->TransformWithoutTone('我爱RCmaker', '-', false),
+    'tone' => $py->TransformWithTone('我爱RCmaker', ' ', false),
+    'initials' => $py->TransformUcwords('我爱中国', '0'),
+];
+// ignored: "wo-ai-"
+// preserved: "wo-ai-RCmaker"
+// tone: "wǒ ài RCmaker"
+// initials: "W0A0Z0G"
 ```
 
-当前实现支持在构造时指定字符编码，默认是 `utf-8`。
+旧方法采用单字首选读音，不自动判断上下文，例如“重庆银行”仍是 `zhongqingyinxing`。升级词库后，个别字的首选读音可能变化；已有搜索键、姓名或文件名不要未经核对就批量覆盖。
 
-## 常用方法
-
-### 1. 转换为不带声调的拼音
+## 词组、姓氏与声调选项
 
 ```php
-TransformWithoutTone($input_char, $delimiter = '', $outside_ignore = true)
+$py = pinyin();
+$values = [
+    'phrase' => $py->converter()->convert('重庆银行')->join(),
+    'surname' => $py->converter()->surname()->noTone()->convert('单田芳')->join(),
+    'number' => $py->converter()->useNumberTone()->convert('你好2026')->join(),
+];
+// phrase: "chóng qìng yín háng"
+// surname: "shan tian fang"
+// number: "ni3 hao3 2026"
 ```
 
-参数说明：
+常用选项还有 `heteronym()`、`noWords()`、`onlyHans()`、`noTone()`、`yuToV()`、`yuToU()`。先设置选项，再 `convert()`，最后用结果集合的 `join()`、`toArray()` 或 `toJson()`。
 
-参数 | 说明
----|---
-$input_char | 需要转换的文本
-$delimiter | 拼音之间的分隔符
-$outside_ignore | 是否忽略非汉字内容；`true` 表示忽略，`false` 表示保留原字符
+每次 `converter()` 返回新实例，选项不会影响下一次调用；不要跨请求保存并反复修改同一个转换器。词组结果不是语义级消歧保证，也不适合原样保留段落空白。
 
-示例：
+## 编码与打包
 
 ```php
-$py->TransformWithoutTone('我爱中国', '');
-// woaizhongguo
-
-$py->TransformWithoutTone('我爱RCmaker', '-');
-// wo-ai
-
-$py->TransformWithoutTone('我爱RCmaker', '-', false);
-// wo-ai-R-Cmaker
+$gbk = mb_convert_encoding('我爱中国', 'GBK', 'UTF-8');
+$text = pinyin('GBK')->TransformWithoutTone($gbk); // woaizhongguo
 ```
 
-### 2. 转换为带声调的拼音
+- 构造参数是旧方法的输入编码，默认 UTF-8，输出始终为 UTF-8；坏字节、错误编码或非字符串文本会明确报错。
+- 完整转换器接收 UTF-8，并要求 `mb_internal_encoding()` 为 UTF-8，不会替应用修改全局编码。
+- 词库是可复用的进程缓存；不要每个请求调用 `clearCache()`。大批处理完成后可按需释放。
+- 使用框架入口时，RC 会适配 PHAR 里的词库路径；项目根目录 `data/` 的默认打包排除不会排除组件内部词库。
 
-```php
-TransformWithTone($input_char, $delimiter = ' ', $outside_ignore = false)
-```
-
-注意：当前实现中，这个方法的默认行为和 `TransformWithoutTone()` 不同：
-
-- 默认分隔符是空格
-- 默认 `outside_ignore=false`，也就是会保留非汉字内容
-
-示例：
-
-```php
-$py->TransformWithTone('我爱中国');
-// wǒ ài zhōng guó 
-
-$py->TransformWithTone('我爱RCmaker', ' ', false);
-// wǒ ài RCmaker
-```
-
-### 3. 转换为拼音首字母
-
-```php
-TransformUcwords($input_char, $delimiter = '')
-```
-
-示例：
-
-```php
-$py->TransformUcwords('我爱中国');
-// WAZG
-
-$py->TransformUcwords('我爱中国', '-');
-// W-A-Z-G
-```
-
-## 行为说明
-
-- 当前组件主要针对常见中文字符做拼音映射。
-- 非汉字内容是否保留，取决于 `outside_ignore` 参数。
-- `TransformUcwords()` 内部基于不带声调拼音再提取首字母，因此返回值是大写字母组合。
-
-## 备注
-
-- 这个组件更适合用户名、标题、分类名等轻量级拼音转换场景。
-- 如果你需要非常严格的多音字上下文判断，这个组件并没有做语义级消歧。
+拼音不是 HTML、SQL、URL 或文件名的安全过滤器。底层更多选项见 [overtrue/pinyin 官方说明](https://github.com/overtrue/pinyin)，PHAR 内优先从 RC 的 `converter()` 进入，不跳过框架引导。

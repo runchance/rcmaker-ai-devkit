@@ -6,6 +6,7 @@
 
   - [5 分钟开始](md/quick-start.md)
   - [安装与启动](md/install.md)
+  - [升级前先看](md/upgrade.md)
   - [简单示例](md/demo.md)
   - [目录结构](md/directory.md)
   - [独立 PHP CLI 下载](md/download.md)
@@ -32,6 +33,7 @@
   - [统一语法 SDB](md/db/sdb.md)
   - [模型](md/db/model.md)
   - [Redis](md/db/redis.md)
+  - [GlobalData 共享状态](md/db/globaldata.md)
   - [MongoDB](md/db/mongo.md)
   - [空间查询 SQL 示例](md/ttt.md)
   - [队列与消费](md/queue.md)

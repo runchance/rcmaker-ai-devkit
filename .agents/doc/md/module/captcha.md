@@ -1,294 +1,170 @@
-﻿# 验证码
+# 本地验证码
 
-rcmaker 内置了验证码组件，常用入口有：
+提供两种可切换的本地组件，不依赖第三方账号、云服务或 CDN：
 
-- `$req->captcha()`
-- `$req->C()`
-- `captchaCheck()`
-- `$req->CC()`
+| 提供方 | 使用场景 | 存储 |
+| --- | --- | --- |
+| `image` | 输入图片中的字符，保留旧 `C()` / `CC()` 用法 | Session、框架缓存或自定义闭包 |
+| `slider` | 离线拼图滑块，服务端验证后签发一次性业务凭证 | 框架缓存 |
 
-验证码可以使用 `cache`、`session`、`closure` 三种存储方式。
+验证码不是登录鉴权，也不能保证抵抗图像识别或 AI；仍需配合请求限流、账户权限和异常监控。图片为默认提供方，旧配置不写 `provider` 仍可使用。
 
-推荐：
+## 配置
 
-- 前后端分离、跨域接口、移动端接口，优先使用 `store=cache`
-- 同源页面、传统服务端渲染表单，才优先考虑 `store=session`
-
-如果使用 `session`，通常只要保持 `RC\Session` 已加载即可；如果改成 `cache`，还需要先载入 `RC\Helper\Cache\Raw`。
-
-## 配置文件
-
-配置文件位于 `config/captcha.php`，当前仓库示例如下：
+保留框架引导：图片 Session 模式需要 `RC\Session`，缓存/滑块模式需要 `RC\Helper\Cache\Raw`，业务代码不重新启动组件。`config/captcha.php` 可同时配置两条连接：
 
 ```php
 <?php
 return [
-  'default' => [
-    'expire' => 300,
-    'namePrefix' => 'RC_CAPTCHA_',
-    'length' => 5,
-    'store' => 'session',
-    'phrase' => [
-      'width' => 150,
-      'height' => 40,
-      'font' => null,
-      'fingerprint' => null,
+    'default' => [
+        'provider' => 'image',
+        'store' => 'session',
+        'expire' => 300,
+        'length' => 5,
+        'autoDelete' => true,
+        'return' => 'image',
+        'image_type' => 'jpeg',
+        'phrase' => ['width' => 150, 'height' => 40, 'font' => null, 'fingerprint' => null],
     ],
-    'charset' => 'abcdefghijklmnpqrstuvwxyz123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-    'autoDelete' => true,
-    'return' => 'image',
-  ],
-  'session' => [
-    'expire' => 300,
-    'length' => 4,
-    'store' => 'session',
-    'return' => 'image',
-  ],
-  'closure' => [
-    'expire' => 300,
-    'length' => 5,
-    'store' => 'closure',
-    'return' => 'image',
-  ],
+    'slider' => [
+        'provider' => 'slider',
+        'expire' => 120,
+        'token_expire' => 60,
+        'width' => 280,
+        'height' => 160,
+        'tolerance' => 3,
+        'rate_limit' => ['window' => 60, 'max_requests' => 30],
+        // 生产建议使用自有背景图片：
+        // 'backgrounds' => [public_path() . '/captcha/background.jpg'],
+    ],
 ];
 ```
 
-说明：
+不要把图片连接的 `store=session` 等字段原样复制给滑块。滑块只用框架缓存，不能关闭限流、以原生 Session 存储或让前端直接放行。
 
-- 可以通过 `$req->captcha($name, 'session')` 这类方式切换配置连接。
-- 当前实现兼容旧拼写 `autoDelte`，但建议统一使用 `autoDelete`。
-- `return` 支持 `image` 和 `text`。
+## 图片验证码
 
-## store 选择建议
-
-`store=cache`：
-
-- 最适合前后端分离接口
-- 不依赖浏览器 session cookie
-- 只要验证码 key 规则一致，跨域请求也能正常校验
-
-`store=session`：
-
-- 更适合同源页面、SSR 页面、传统表单提交
-- 依赖同一个 session cookie 在“取验证码”和“提交验证码”两次请求之间保持一致
-- 前后端分离场景下，如果浏览器没有正确带回 session cookie，会一直出现“验证码有误”
-
-当前项目如果是跨域登录页，哪怕已经开启了跨域响应头，也不建议默认使用 `store=session`。
-
-原因：
-
-- 带凭证跨域时，`Access-Control-Allow-Origin` 不能为 `*`
-- 前端请求本身还需要显式开启 `withCredentials` 或 `credentials: 'include'`
-- 浏览器对跨站 cookie 还有 `SameSite`、`Secure`、HTTPS 等限制
-
-因此在 API 登录、跨域后台、移动端 H5 等场景里，更稳妥的做法是直接使用 `store=cache`。
-
-常用字段说明：
-
-参数 | 类型 | 说明
----|---|---
-expire | int | 验证码有效期；`store=cache` 时作为缓存 TTL，`store=closure` 时会作为第三个参数传给闭包
-namePrefix | string | 验证码存储 key 的前缀参与项，默认 `RC_CAPTCHA_`
-length | int | 验证码长度
-store | string | 存储方式，支持 `cache`、`session`、`closure`
-phrase | array | 图片参数，例如宽高、字体、指纹
-charset | string | 验证码字符集
-autoDelete | bool | 使用 `captchaCheck()` / `CC()` 校验成功后是否自动删除
-return | string | 返回类型，支持 `image`、`text`
-
-`phrase` 的常见写法：
-
-```php
-'phrase' => [
-  'width' => 130,
-  'height' => 40,
-  'font' => FRAME_PATH . '/Helper/Captcha/Font/captcha0.ttf',
-  'fingerprint' => null,
-]
-```
-
-## 基本用法
-
-控制器示例：
+控制器放在 `apps/index/controller/captcha.php`，保留其他项目代码：
 
 ```php
 <?php
 namespace app\index\controller;
 
-class test
+/** 本地验证码接口；可按业务选择图片或滑块连接。 */
+class captcha
 {
-  public function captcha($req)
-  {
-    return $req->C('user_id_10000');
-  }
-
-  public function check($req)
-  {
-    if ($req->CC('user_id_10000', $req->post('captcha'))) {
-      return $req->json(['code' => 0, 'msg' => 'ok']);
+    /** GET：返回不可缓存的图片；浏览器须在后续请求带回同一 Session Cookie。 */
+    public function image($req)
+    {
+        return $req->captcha('login');
     }
 
-    return $req->json(['code' => 400, 'msg' => 'captcha fail']);
-  }
+    /** POST：校验当前图片答案；通过后仍需执行账户鉴权。 */
+    public function check($req)
+    {
+        if (!$req->captchaCheck('login', $req->post('captcha'))) {
+            return $req->json(['error' => 'invalid_captcha'])->withStatus(400);
+        }
+        return $req->json(['verified' => true]);
+    }
 
-  public function login($req)
-  {
-    return $req->V('login');
-  }
+    /** GET：生成独立的离线滑块挑战。 */
+    public function slider($req)
+    {
+        return $req->captcha('login', 'slider');
+    }
+
+    /** POST：验证一次拖拽，成功返回业务端要消费的 token。 */
+    public function verify($req)
+    {
+        return $req->json($req->captchaVerify('login', $req->post(), 'slider'));
+    }
+
+    /** GET：只提供内置 widget.js / widget.css，不读取任意文件。 */
+    public function asset($req)
+    {
+        return $req->captchaAsset($req->get('file', ''));
+    }
 }
 ```
 
-模板示例：
+现有路由配置中增加：
+
+```php
+use RC\Route;
+use app\index\controller\captcha;
+
+Route::get('/captcha/image', [captcha::class, 'image']);
+Route::post('/captcha/check', [captcha::class, 'check']);
+Route::get('/captcha/slider', [captcha::class, 'slider']);
+Route::post('/captcha/verify', [captcha::class, 'verify']);
+Route::get('/captcha/assets', [captcha::class, 'asset']);
+```
+
+普通图片可直接用 `<img src="/captcha/image">`，将输入字段 `captcha` POST 到校验接口。`C()` 等同 `captcha()`，`CC()` 等同 `captchaCheck()`。
+
+**默认在一次格式有效的尝试时消费图片验证码，不论答案对错；输错应刷新图片。** `autoDelete=false` 才允许有效期内反复校验，不建议登录使用；旧拼写 `autoDelte` 保留兼容。空答案、数组等无效类型返回 false，不当作成功。
+
+## 滑块前端
+
+前端可放在绑定独立进程组的静态应用中，并按静态应用规则预加载。下列同源路径由后端 APP 提供，静态进程不承担验证：
 
 ```html
-<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>验证码测试</title>
-</head>
-<body>
-  <form method="post" action="/test/check">
-    <img id="captcha" title="看不清？点击图片更换验证码！" src="/test/captcha" onclick="resetCaptcha()" /><br>
-    <input type="text" name="captcha" />
-    <input type="submit" value="提交" />
-  </form>
+<link rel="stylesheet" href="/captcha/assets?file=widget.css">
+<form method="post" action="/login">
+    <div id="captcha"></div>
+    <button type="submit">登录</button>
+</form>
+<script src="/captcha/assets?file=widget.js"></script>
 <script>
-var captcha = '/test/captcha';
-function resetCaptcha() {
-  document.getElementById('captcha').src = captcha + '/?' + Math.random();
-}
+const captcha = new RcmakerCaptcha('#captcha', {
+    challengeUrl: '/captcha/slider',
+    verifyUrl: '/captcha/verify',
+    inputName: 'captcha',
+    theme: 'auto'
+});
 </script>
-</body>
-</html>
 ```
 
-访问 `http://localhost:8680/test/login` 后，验证码图片会随刷新重新生成。
+改用图片时将 `challengeUrl` 指向 `/captcha/image`，组件会根据响应自动选择图片输入或滑块。图片 Session 模式必须带回 Cookie；跨域时显式配置 CORS 和 credentials，不使用任意来源通配授权。SPA 移除组件时调用 `destroy()`，需要换题时调用 `reset()`；JSON 业务请求用 `getValue()` 取值。
 
-## 参数签名
+## 业务端必须消费凭证
 
-生成验证码函数签名：
-
-```php
-captcha($request, $name = '', $connect = 'default', $closure = null, $cache = null)
-```
-
-请求映射调用时参数顺序不变：
+滑块流程为“获取挑战 → 服务端验证拖拽 → 获得 token → 业务提交时消费 token”。真实登录动作开头还须执行：
 
 ```php
-$req->captcha($name = '', $connect = 'default', $closure = null, $cache = null)
-```
-
-参数说明：
-
-- `$name` 用于区分业务对象，例如用户名、手机号、用户 ID。
-- `$connect` 为 `config/captcha.php` 中的连接名。
-- `$closure` 仅在 `store=closure` 时使用。
-- `$cache` 仅在 `store=cache` 时使用，可以显式传入缓存实例。
-
-注意：当前实现的实际存储 key 不是简单的 `namePrefix + name`，而是：
-
-```php
-md5($namePrefix . $name . $request->ip() . strtolower($captchaCode))
-```
-
-因此同一个 `$name` 在不同 IP、不同验证码文本下对应的存储 key 都不同。
-
-## 闭包接管存储
-
-如果不想使用默认的 `cache` 或 `session`，可以把 `store` 设为 `closure`，然后自己接管存储。
-
-闭包会收到 3 个参数：
-
-- `$name`：实际存储 key，已经是计算后的哈希值
-- `$captchaString`：验证码文本，已转为小写
-- `$expire`：过期秒数
-
-示例：
-
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-  public function captcha($req)
-  {
-    $closure = function ($name, $captchaString, $expire) {
-      // 这里可以写入你自己的存储系统
-    };
-
-    return $req->C('user_id_10000', 'closure', $closure);
-  }
+if (!$req->captchaCheck('login', $req->post('captcha'), 'slider')) {
+    return $req->json(['error' => 'invalid_captcha'])->withStatus(400);
 }
+// 通过后再校验账户，最后使用框架 Token/JWT 签发登录令牌。
 ```
 
-## 校验助手
+挑战 ID、前端成功标记或布尔值不能代替 token。拖拽失败后挑战失效，最终 token 也只能用一次；不要将“验证码通过”放入长期缓存给后续请求放行。生成、拖拽和业务消费须使用同一后端应用、连接名和用途名。
 
-rcmaker 提供了验证码校验助手：
+## 存储、隔离与有效期
 
-```php
-captchaCheck($request, $name = '', $value = '', $connect = 'default', $cache = null)
-```
+| 设置 | 实际行为 |
+| --- | --- |
+| 图片 `store=session` | 使用当前请求 Session；验证码另有有效期，不等于 Session 寿命 |
+| 图片 `store=cache` | 使用框架缓存；同一连接、名称和 IP 重发会覆盖旧码；不自动按浏览器或应用隔离 |
+| 图片 `store=closure` | 写入闭包 `($key, $phrase, $expire)`，返回 false 表示失败；校验需传入同一存储的 get/pull 对象，并自行保证 TTL |
+| 图片 `return=text` | 仅内部可信流程使用；**不能把答案作为公开验证码接口返回** |
+| 滑块绑定 | 应用、连接、用途、IP、User-Agent；挑战和最终 token 独立过期 |
+| 滑块期限 | 挑战 30–600 秒，token 30–300 秒；各阶段均有请求限流 |
 
-也可以通过请求映射调用：
+图片键不再是答案参与的旧 MD5 拼接。缓存模式下同一 NAT 的用户可能共享 IP，须使用不可猜测且按流程核对的独立挑战名，或选择 Session；不要依赖旧键格式，也不要让攻击者任意指定其他用户的挑战名。升级后旧验证码失效，刷新即可，不清空整个共享缓存。
 
-```php
-$req->captchaCheck(...)
-$req->CC(...)
-```
+滑块默认使用实际连接 `remoteIp()`，不直接信任转发头。反向代理会共享代理 IP 配额，只有明确限定可信入口后才能配置 `client_ip`；不能无条件采用客户端提交的 X-Real-IP。图片沿用框架 `ip()`，请核对[可信代理配置](md/request.md)。
 
-行为说明：
+## PHP 扩展与单文件部署
 
-- 校验成功返回 `true`
-- 校验失败返回 `false`
-- 当 `$value` 为空时，会直接抛出异常，不是返回 `false`
+- 图片需要 GD、FreeType 和选定格式支持；默认 JPEG 不是“有 gd 扩展就一定可用”。
+- 滑块默认素材需要 GD JPEG/PNG，可换自有 PNG 背景；无需 Imagick。背景只能是可读本地/PHAR 文件，不接受远程 URL。
+- 原版引擎、字体、JS/CSS 和素材可从 PHAR 读取，资源路径遵循 `public_path()`；不要要求用户把 public 再复制到 exe 旁。
+- 字体按需释放到外部运行目录，业务缓存也放外部。Linux 多机使用共享 Redis；Windows 开发可以使用 File。
+- 加密构建保留经过精确校验的公开滑块核心原文，RC 与业务 PHP 仍加密；不要自行删除核心哈希检查。
+- 本地滑块不是云端风控，生产使用足量自有背景；只依赖指针拖拽不满足所有无障碍需求，应准备合适的替代验证方式。
 
-示例：
-
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-  public function captcha_check($req)
-  {
-    $key = 'user_id_10000';
-    $code = $req->get('code');
-    return $req->captchaCheck($key, $code) ? 'ok' : 'fail';
-  }
-}
-```
-
-## 手动校验
-
-优先推荐直接使用 `captchaCheck()`。如果你确实要自己读 `cache` 或 `session`，需要先按真实规则计算存储 key。
-
-`store=cache` 示例：
-
-```php
-$namePrefix = 'RC_CAPTCHA_';
-$code = strtolower($req->post('captcha'));
-$captchaKey = md5($namePrefix . 'user_id_10000' . $req->ip() . $code);
-$captcha = cache()->get($captchaKey);
-
-return $captcha === $code
-  ? $req->json(['code' => 0, 'msg' => 'ok'])
-  : $req->json(['code' => 400, 'msg' => 'captcha fail']);
-```
-
-`store=session` 示例：
-
-```php
-$namePrefix = 'RC_CAPTCHA_';
-$code = strtolower($req->post('captcha'));
-$captchaKey = md5($namePrefix . 'user_id_10000' . $req->ip() . $code);
-$captcha = $req->S($captchaKey);
-
-return $captcha === $code
-  ? $req->json(['code' => 0, 'msg' => 'ok'])
-  : $req->json(['code' => 400, 'msg' => 'captcha fail']);
-```
+底层分别复用原版 [Gregwar Captcha](https://github.com/Gregwar/Captcha) 与 [zxf/captcha](https://github.com/zhaoxianfang/captcha)。桌面鼠标、窄屏触控模拟已通过 Linux 后端的完整验证与一次性消费流程；触控模拟不等于真机，仍需结合业务验收浏览器兼容性和无障碍替代方案，不把示例当成所有环境的验证结论。
 
 

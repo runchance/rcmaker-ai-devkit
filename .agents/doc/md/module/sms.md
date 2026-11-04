@@ -1,223 +1,104 @@
-﻿# 短信验证码组件
+# 短信验证码
 
-rcmaker 内置了短信验证码组件 `RC\Helper\Sms`，用于生成和校验不同场景下的短信验证码。
+`sms()` 负责生成、保存和校验验证码，**不负责发送短信**。服务商由业务接入，HTTP 请求使用框架 `curl()`。不要把验证码、缓存内容或答案散列返回浏览器。
 
-常用入口：
+## 配置
 
-- `$req->sms()`
-- `sms($request, $method = 'get', $config = [], $cache = null)`
-
-说明：这个组件只负责验证码的生成、缓存和校验，不负责真正调用短信服务商发送短信。通常你会在拿到 `create()` 返回的验证码后，再自行对接阿里云、腾讯云或其他短信服务。
-
-## 配置文件
-
-配置文件位于 `config/sms.php`，当前仓库示例如下：
+沿用框架缓存引导 `RC\Helper\Cache\Raw`，业务不要重新初始化。可在 `config/sms.php` 配置：
 
 ```php
 <?php
 return [
     'type' => 1,
-    'length' => 4,
+    'length' => 6,
     'expire' => 180,
     'ipCheck' => true,
+    'maxAttempts' => 5,
+    'autoDelete' => true,
     'mobileKey' => 'mobile',
     'codeKey' => 'code',
-    'autoDelete' => true,
 ];
 ```
 
-字段说明：
+| 参数 | 说明 |
+| --- | --- |
+| `type` | 1 数字；2 小写；3 大写；4 数字+小写；5 数字+大写；6 大小写；7 三者混合 |
+| `length` | 1–64 位，登录建议至少 6 位 |
+| `expire` | 1–86400 秒；`exp(240)` 调整下一次生成的有效期 |
+| `maxAttempts` | 同一次生成的错误答案上限，1–100，默认 5 |
+| `ipCheck` | 默认绑定框架请求 IP，支持 IPv4/IPv6 |
+| `autoDelete` | 默认正确答案只允许一次成功；旧拼写 `autoDelte` 仍兼容，两者同配以新拼写为准 |
+| `mobileKey` / `codeKey` | 从请求读取手机号 / 验证码的字段名 |
 
-参数 | 类型 | 说明
----|---|---
-type | int | 验证码类型
-length | int | 验证码长度
-expire | int | 验证码过期时间，单位秒
-ipCheck | bool | 是否绑定客户端 IP 校验
-mobileKey | string | 获取手机号时使用的请求参数名
-codeKey | string | 获取验证码时使用的请求参数名
-autoDelete | bool | 校验成功后是否自动删除缓存中的验证码
+缺少配置文件时使用组件默认值。整数配置可用普通整数字符串，布尔配置使用真正的 `true` / `false`。不要把 `expire=0` 当作长期验证码。
 
-注意：
+## 生成并交给发送服务
 
-- 当前实现兼容旧拼写 `autoDelte`，但建议统一使用 `autoDelete`。
-- 当 `ipCheck=true` 时，同一手机号在不同 IP 下生成的验证码不能互通。
-
-## 验证码类型
-
-`type` 支持以下值：
-
-参数 | 说明
----|---
-1 | 纯数字
-2 | 纯小写字母
-3 | 纯大写字母
-4 | 数字 + 小写字母
-5 | 数字 + 大写字母
-6 | 小写字母 + 大写字母
-7 | 数字 + 小写字母 + 大写字母
-
-## 基本用法
-
-### 获取验证码
-
-`sms()` 的第二个参数用于指定从 `get` 还是 `post` 取手机号和验证码。当前实现默认值是 `get`。
+下面是控制器动作中的代码，`$req` 由框架传入。`$sendCode` 是业务提供的发送函数，签名为 `($mobile, $code): bool`，只有服务商明确接受才返回 `true`，不是框架自带函数；它的 HTTP 调用必须复用 `curl()`。上线前还要在这个接口配置手机号/IP 配额及必要的图形或滑块验证。
 
 ```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function getSmsCode($req)
-    {
-        $sms = sms($req, 'get');
-        $code = $sms->create();
-        return $code;
-    }
+$mobile = validator()->check($req->post('mobile'), ['rule' => 'phone']);
+$sms = $req->sms('post')->scene('login')->mobile($mobile);
+$code = $sms->create();
+try {
+    $accepted = $sendCode($mobile, $code) === true;
+} catch (\Throwable $exception) {
+    $sms->revoke();
+    throw $exception;
 }
-```
-
-访问：`http://localhost:8680/test/getSmsCode?mobile=13888888888`
-
-返回类似：`8096`
-
-### 校验验证码
-
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function checkSmsCode($req)
-    {
-        $sms = $req->sms();
-        $check = $sms->check();
-        return $check ? 'yes' : 'no';
-    }
+if (!$accepted) {
+    $sms->revoke();
+    return $req->json(['error' => 'sms_send_failed'])->withStatus(502);
 }
+return $req->json(['sent' => true]);
 ```
 
-访问：`http://localhost:8680/test/checkSmsCode?mobile=13888888888&code=8096`
+`create()` 先确认缓存写入，再把验证码交给服务端调用方。发送失败用**创建它的同一个对象**撤销；`revoke()` 不会删掉另一次新生成的验证码。缓存与供应商不是事务，网络确认丢失时不要盲目重复发送收费短信。撤销存储失败也会抛异常，应在服务端记录并处理。
 
-返回：`yes`
+## 校验
 
-行为说明：
-
-- `check()` 成功时返回 `true`
-- `check()` 失败时返回 `false`
-- 未传手机号或验证码时会直接抛异常
-- `autoDelete=true` 时，只有校验成功后才会删除缓存中的验证码
-
-## 多场景使用
-
-可以通过 `scene($scene)` 区分不同业务场景，例如登录、注册、API 调用。
+生成和校验必须使用相同应用、场景和手机号。默认取值方法仍为旧版的 `get`，新接口建议显式使用 `post`，不要把验证码放到 URL。
 
 ```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function getSmsCodeApi($req)
-    {
-        return $req->sms()->scene('api')->create();
-    }
-
-    public function checkSmsCodeApi($req)
-    {
-        return $req->sms()->scene('api')->check() ? 'yes' : 'no';
-    }
-
-    public function getSmsCode($req)
-    {
-        return $req->sms()->scene('login')->create();
-    }
-
-    public function checkSmsCode($req)
-    {
-        return $req->sms()->scene('login')->check() ? 'yes' : 'no';
-    }
+$mobile = validator()->check($req->post('mobile'), ['rule' => 'phone']);
+$code = validator()->check($req->post('code'), ['rule' => 'string', 'len' => [1, 64]]);
+$sms = $req->sms('post')->scene('login')->mobile($mobile)->code($code);
+if (!$sms->check()) {
+    return $req->json(['error' => 'invalid_sms_code'])->withStatus(400);
 }
+return $req->json(['verified' => true]);
 ```
 
-实际缓存 key 由以下内容拼接而成：
+成功只代表验证码通过，接下来还需核对账户状态、权限，再使用框架 Token/JWT 签发登录令牌。验证码应按字符串传递，保留前导零。
+
+| 结果 | 含义 |
+| --- | --- |
+| `true` | 正确且已按配置确认消费 |
+| `false` | 错码、过期、IP 不符或尝试次数受限；可从同一对象的 `getErrorMsg()` 读取业务说明 |
+| 异常 | 缺少必要输入、配置或存储失败；不能吞掉后当成功 |
+
+正确答案默认只成功一次；错误答案会增加次数，达到上限也会删除记录。**不是“只有成功才删除”。**错误尝试不延长有效期，`autoDelete=false` 也不能绕过错误上限。
+
+## 场景、手动输入与多进程
 
 ```php
-rcsms + scene + mobile
+$sms = sms($req, 'post')->scene('password_reset')
+    ->mobile($mobile)->exp(240);
+// 生成后把验证码交给受信任的发送服务，不直接返回给客户端。
+$code = $sms->create();
 ```
 
-因此同一手机号在不同 `scene` 下的验证码互不影响。
+手动 `mobile()`、`code()` 优先于从请求取值。每次请求使用新对象，不把持有请求和验证码的对象注册为进程级单例。
 
-## 手动指定手机号
+键按应用、前缀、场景和手机号分隔编码后散列，不再是 `rcsms + scene + mobile` 的简单拼接。同一组合重新生成会替换旧码，不同应用/场景默认隔离；不同项目共享 Redis 时仍应配置不同缓存前缀。
 
-可以通过 `mobile($mobile)` 手动指定手机号，指定后无需再从请求里读取：
+Windows 开发可用 File；Linux 多进程/多机部署优先共享 Redis，不写死驱动和连接。File 只能在共享同一实际目录的进程间协调，不会自动跨机器共享。代理后的 IP 应先按[可信代理规则](md/request.md)配置，不无条件信任客户端转发头。
 
-```php
-<?php
-namespace app\index\controller;
+## 缓存与升级注意
 
-class test
-{
-    public function getSmsCode($req)
-    {
-        return sms($req, 'get')->mobile('13888888888')->create();
-    }
+内置 File、Redis、Memcache、Memcached 提供验证码所需的原子条件更新。自定义缓存必须真正支持 `get()`、`set()` 和 `compareAndSwap()`，不能用先读后写/删冒充原子消费。
 
-    public function checkSmsCode($req)
-    {
-        return $req->sms()->mobile('13888888888')->check() ? 'yes' : 'no';
-    }
-}
-```
-
-## 手动指定验证码
-
-可以通过 `code($code)` 手动指定验证码，指定后无需再从请求里读取：
-
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function checkSmsCode($req)
-    {
-        return $req->sms()->mobile('13888888888')->code('8096')->check() ? 'yes' : 'no';
-    }
-}
-```
-
-## 调整有效期
-
-除了在配置文件设置外，也可以通过链式方法 `exp($second)` 单次调整有效期：
-
-```php
-<?php
-namespace app\index\controller;
-
-class test
-{
-    public function getSmsCode($req)
-    {
-        return sms($req, 'get')->mobile('13888888888')->exp(240)->create();
-    }
-}
-```
-
-## 对接短信服务商
-
-实际项目里，通常是先生成验证码，再调用第三方短信平台：
-
-```php
-$sms = $req->sms();
-$code = $sms->mobile('13888888888')->scene('login')->create();
-
-// 把 $code 发送到你的短信服务商
-```
-
-如果第三方短信发送失败，建议你自行决定是否删除刚生成的验证码，避免“短信没发出，但验证码已经缓存”的状态残留。
+缓存不存明文答案，但短验证码仍可被离线穷举，必须保护缓存权限。升级后旧格式验证码失效，用户重新获取即可，不需要清空整个共享缓存库。接口限流、费用控制、服务商 SDK 和账户鉴权仍属于业务，不由短信组件自动补齐。
 
 
 

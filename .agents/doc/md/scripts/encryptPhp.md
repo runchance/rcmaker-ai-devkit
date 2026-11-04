@@ -13,7 +13,7 @@
 - 把加密结果与 Micro SFX 合并为单文件程序
 - 支持 Linux x86_64/AArch64、macOS x86_64/AArch64、Windows x86_64
 
-Windows AArch64 暂未提供。PHP 运行时和 Micro SFX 支持 `8.1` 至 `8.5`。
+Windows AArch64 暂未提供。处理当前 rcmaker 项目时，PHP 运行时和 Micro SFX 必须为 8.5；传统脚本保留的旧版选项不代表当前框架支持旧 PHP。
 
 > [!IMPORTANT]
 > 该脚本执行加密机平台和架构对应的 `rcmakerbeast`。加密后的 PHP 载荷不区分平台；`--platform`、`--arch` 用于选择可选的独立 PHP、Micro SFX 和最终单文件程序格式，因此可以在一台构建机上为多个受支持平台生成产物。
@@ -45,7 +45,7 @@ php ./scripts/encryptPhp.php --help
 | --- | --- |
 | `--input=path` | 必填，源 PHP 文件或项目目录 |
 | `--output=path` | 必填，加密输出文件或目录 |
-| `--with-php=8.5` | 运行时或 Micro SFX 版本，默认 `8.1` |
+| `--with-php=8.5` | 下载运行时或生成当前框架的单文件程序时必须显式传入，不依赖旧脚本默认值 |
 | `--platform=auto` | `auto`、`linux`、`macos`、`windows`，默认自动识别 |
 | `--arch=auto` | `auto`、`x86_64`、`aarch64`，默认自动识别 |
 | `--entry=index.php` | 目录生成单文件程序时的相对入口 |

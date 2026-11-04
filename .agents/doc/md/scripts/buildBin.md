@@ -13,7 +13,7 @@
 | macOS x86_64 / Apple Silicon | `build/rcmaker.bin` |
 | Windows x86_64 | `build/rcmaker.exe` |
 
-PHP Micro 支持 `8.1` 至 `8.5`。Windows AArch64 暂未提供，脚本会明确拒绝该组合。Micro SFX 和源码保护组件由框架自动选择、校验与获取，不提供手工下载入口。
+当前框架只能使用 PHP 8.5 Micro。传统脚本可能保留旧版选项和默认值，必须显式传入 `--with-php=8.5`，不能按旧默认值构建。Windows AArch64 暂未提供。Micro SFX 和源码保护组件不提供手工下载入口。
 
 ## 构建环境
 
@@ -29,15 +29,17 @@ PHP Micro 支持 `8.1` 至 `8.5`。Windows AArch64 暂未提供，脚本会明�
 
 ## 命令格式
 
+目标程序使用 **Micro 自带的扩展**，不是执行本脚本的 PHP 扩展集合。构建成功不代表所有可选数据库驱动齐全；PostgreSQL 的 PDO 连接需要 `pdo_pgsql`，仅有 `pgsql` 不够。宿主机安装扩展不会自动补进单文件程序，交付前应在目标运行时确认驱动并实测。
+
 在 rcmaker 项目根目录执行：
 
 ```shell
-php -d phar.readonly=0 ./scripts/buildBin.php [选项]
+php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5 [其他选项]
 ```
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `--with-php=8.5` | `8.4` | 单文件程序内置的 PHP Micro 版本，支持 `8.1` 至 `8.5` |
+| `--with-php=8.5` | 必须显式传入 | 当前框架只支持 PHP 8.5；不要依赖旧脚本默认值 |
 | `--platform=auto` | `auto` | `auto`、`linux`、`macos`、`windows` |
 | `--arch=auto` | `auto` | `auto`、`x86_64`、`aarch64` |
 | `--custom-ini=...` | 空 | 注入 ini 文本或读取 `.ini` 文件 |
@@ -98,7 +100,7 @@ php -d phar.readonly=0 ./scripts/buildBin.php --custom-ini=./php.ini
 
 ```shell
 php -d phar.readonly=0 ./scripts/buildBin.php \
-  --exclude-files=".env,LICENSE,storage/private"
+  --exclude-files=".env,RCMAKER.db,storage/private"
 ```
 
 参数值是相对于项目根目录的路径：匹配文件时只排除该文件，匹配目录时会排除目录及其全部子目录和文件。路径可使用 `/` 或 `\\`，可以带末尾斜杠；脚本会统一规范化。出于安全考虑，路径不能包含 `..`。
@@ -113,6 +115,9 @@ php -d phar.readonly=0 ./scripts/buildBin.php \
 该传统脚本默认排除 `*.md`、`*.markdown`、`*.rst`、`*.map`，AI/IDE/版本控制目录，`data/`、`build/`、`runtime/`、`scripts/`、`tests/`、`tools/`、`node_modules/`、`coverage/`、`official/`，包管理与测试配置，以及 `vendor/` 依赖附带的测试、示例、基准和文档目录。
 
 > `data/` 保存外置数据库、运行时技能和业务资料，框架原生 `interact` 与本传统脚本都会默认排除整个目录。二进制部署时应把需要的 `data/` 内容放在可执行文件旁，并通过 `phar_path() . '/data'` 读取。
+
+> [!WARNING]
+> 传统脚本与框架 `interact` 的安全收集规则不完全相同：旧脚本不会自动排除 `.env`、根目录 `RCMAKER.db` 等文件，需要逐项显式排除（包括数据库的 `-wal`、`-shm`、`-journal` 文件）。新项目和升级后的发布优先使用 `php index.php interact`，并保留所用组件的许可证和版权声明。
 
 默认规则不会笼统排除业务 JSON、YAML、证书、模板、`public/` 资源或 `.env`。如需把 `.env` 外置，应使用 `--exclude-files=.env`，并在部署时将它放到可执行程序旁。持续维护的框架原生构建策略见 [交互式项目工具](md/interact.md#构建二进制程序)。
 

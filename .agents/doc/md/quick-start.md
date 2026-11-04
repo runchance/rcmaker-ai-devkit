@@ -11,7 +11,7 @@ php -v
 composer --version
 ```
 
-PHP 支持 `8.1` 至 `8.5`，新项目推荐 `8.5`。全新环境用下面的一条命令同时安装 PHP 8.5 和 Composer。
+新版仅支持 PHP `8.5.x`。全新环境用下面的一条命令同时安装 PHP 8.5 和 Composer。
 
 Linux / macOS：
 
@@ -46,6 +46,8 @@ copy .env.example .env
 ```
 
 ## 3. 启动服务
+
+默认配置使用 SQLite、文件缓存和文件 Session，不依赖 Redis、MySQL 或额外的 ORM 包。先用这个本地组合跑通业务，部署时再按配置切换，不要把数据库或缓存驱动写死在业务代码里。已有项目升级不要用示例覆盖自己的 `.env`。
 
 Linux 和 macOS：
 

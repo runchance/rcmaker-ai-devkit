@@ -1,264 +1,140 @@
-﻿# 缓存器
+# 缓存
 
-rcmaker 内置集成了 ThinkPHP 的缓存组件。使用缓存组件可以快速建立文件缓存或 Redis 缓存。
+统一通过 `cache()` 访问框架缓存，业务不自行初始化底层 ThinkCache。Windows 开发默认 File 即可；Linux 多机部署切换共享 Redis，业务代码不需要换成另一套缓存 API。
 
-> 当前 `RC\Helper\Cache\Raw` 底层支持的驱动类型包括 `File`、`Memcache`、`Memcached`、`Redis`、`Wincache`。其中“Redis 集群”不是单独的驱动类，而是 `Redis` 驱动在 `host` 配置为数组时自动走集群连接。
+## 配置与驱动
 
-## 配置文件
-
-使用缓存前，需要先在 bootstrap 中载入 `RC\Helper\Cache\Raw`：
-
-```
-[bootstrap]
-load[] = RC\Helper\Cache\Raw
-```
-
-配置文件在 `config/cache.php`，当前仓库配置示例如下：
+在框架 bootstrap 中保留 `RC\Helper\Cache\Raw`。下面是 `config/cache.php` 示例；Redis 连接按实际环境配置，不影响默认 File 的独立使用：
 
 ```php
 <?php
 return [
     'default_frame' => 'raw',
-    'default' => 'file',
+    'default' => rcEnv('cache.type', 'file'),
     'driver' => [
         'file' => [
             'type' => 'File',
             'path' => runtime_path() . '/cache/',
-            'prefix' => 'RCCache_',
+            'prefix' => 'my-product',
             'expire' => 0,
         ],
         'redis' => [
             'type' => 'Redis',
-            'host' => '127.0.0.1',
-            'port' => 6379,
-            'prefix' => 'RCCache_',
-            'expire' => 0,
-        ],
-        'rediscluster' => [
-            'type' => 'Redis',
-            'host' => ['127.0.0.1:9000', '127.0.0.1:9001', '127.0.0.1:9002', '127.0.0.1:9003', '127.0.0.1:9004', '127.0.0.1:9005'],
-            'prefix' => 'RCCache_',
+            'host' => rcEnv('redis.host', '127.0.0.1'),
+            'port' => rcEnv('redis.port', 6379),
+            'password' => rcEnv('redis.password', ''),
+            'database' => 0,
+            'timeout' => 5,
+            'read_timeout' => 5,
+            'prefix' => 'my-product:cache:',
             'expire' => 0,
         ],
     ],
 ];
 ```
 
-其中 `default_frame` 为缓存引擎框架，目前实际只有 `raw`。
+支持 File、Redis、Memcache、Memcached。后两者需要对应 PHP 扩展；**PHP 8.5 版本不再支持 WinCache**，旧类会明确提示迁移，不静默改存储。
 
-`default` 为默认缓存配置名，对应 `driver` 下的键。当前仓库默认值是 `file`；如果需要切换到 Redis 集群，可以设置 `default => 'rediscluster'`。
+`default` 对应 `driver` 中的连接名。Redis Cluster 仍使用 `Redis` 驱动，把 `host` 设为种子地址数组，数据库只能为 `0`。原版 ThinkCache 的 `stores` 在 RC 配置中对应 `driver`。
 
-> [!IMPORTANT]
-> file 缓存适合 Windows 本地开发，Linux 多进程生产环境通常使用 Redis。业务代码始终通过 `cache()` 访问默认配置，不要依赖 file 缓存目录、文件格式或写死 Redis 地址。切换驱动后应保持 key、TTL、失效规则和缓存值格式一致；计数、锁、限流及其他依赖原子性或跨 Worker 一致性的功能，必须使用生产驱动验证。
+## 读写与有效期
 
-如果使用助手函数 `cache()`，可以随时切换缓存配置，例如：
-
-```php
-$cache = cache('raw', 'rediscluster');
-```
-
-组件更多配置方法请参考 [think-cache](https://www.kancloud.cn/manual/thinkphp6_0/1037634)。注意：这里的 `driver` 对应 think-cache 配置里的 `stores`。
-
-## 如何使用
-
-推荐使用助手函数 `cache()`。
-
-## 设置缓存
+以下为控制器动作内代码，`$req` 由框架传入：
 
 ```php
-<?php
-namespace app\index\controller;
-class test{
-    public function cache($req){
-        $cache = cache();
-        $cache->set('foo', 'bar');
-        $value = $cache->get('foo');
-        return $value;
-    }
+$cache = cache();
+if (!$cache->set('guide:profile:42', ['id' => 42, 'name' => 'Tom'], 300)) {
+    throw new \RuntimeException('Cache write failed.');
 }
+return $req->json($cache->get('guide:profile:42', []));
 ```
 
-访问控制器 `http://127.0.0.1:8680/test/cache` 输出 `bar`。
-
-## 设置缓存有效期
+| 有效期 | 行为 |
+| --- | --- |
+| 省略第三参数 | 使用驱动配置中的默认值 |
+| 正整数 | 多少秒后过期 |
+| `0` | 不主动过期，仍可能被后端驱逐或清理 |
+| 负整数 / 已过期日期 | 删除对应缓存，不会变成永久缓存 |
+| `DateTimeInterface` / `DateInterval` | 按指定到期时间或相对间隔计算 |
 
 ```php
 $cache = cache();
-$cache->set('name', $value, 3600);
+$cache->set('guide:deadline', 'ready', new \DateTimeImmutable('+1 hour'));
+$cache->set('guide:interval', 'ready', new \DateInterval('PT10M'));
 ```
 
-也可以使用 `DateTime` 对象设置过期时间：
+`get($key, $default)` 未命中才返回默认值，已缓存的 `null`、`false`、`0`、空字符串仍是有效命中。数组直接存取，不要再手动序列化一遍。
+
+默认只接受标量和数组，不缓存 Request、模型或服务对象。可信值对象需要明确的 `allowed_classes` 白名单；自定义序列化回调自行负责安全性，不能将可写缓存视为不可信对象的沙箱。
+
+## 常用操作
 
 ```php
 $cache = cache();
-$cache->set('name', $value, new DateTime('2019-10-01 12:00:00'));
+$cache->set('guide:counter', 1, 60);
+$increased = $cache->inc('guide:counter', 3); // 4
+$decreased = $cache->dec('guide:counter', 2); // 2
+$cache->set('guide:list', ['a'], 60);
+$cache->push('guide:list', 'b');
+$items = $cache->get('guide:list'); // ['a', 'b']
+$cache->set('guide:once', false, 60);
+$once = $cache->pull('guide:once'); // false，同时删除该键
+$cache->delete('guide:counter');
 ```
 
-## 缓存自增
+计数只用于整数值，避免对数字字符串或浮点数作计数。普通 `push()` 最多保留 1000 项；它不是队列，用后台队列时使用框架 `queue()`。
 
-仅针对数值类型。
+RC 驱动额外支持带初始期限的计数：
+
+```php
+$count = cache()->inc('guide:attempts', 1, 60);
+```
+
+第三参数只在计数器不存在时建立期限，后续递增不续期。不要假定任意第三方驱动都支持这个 RC 扩展。
+
+## 未命中时计算
+
+```php
+$value = cache()->remember('guide:summary', static function (): array {
+    return ['total' => 42];
+}, 60);
+```
+
+命中不执行闭包，也支持缓存 `false` / `null`。`remember()` **不是分布式锁**，并发未命中可能多次执行闭包；不要把扣款、发短信或其他不可重复的写操作放进去。
+
+## 标签与清理
 
 ```php
 $cache = cache();
-$cache->set('name', 1);
-$cache->inc('name');
-$cache->inc('name', 3);
+$cache->tag(['guide:users', 'guide:reports'])->set('guide:report:42', ['ready' => true], 300);
+$before = $cache->get('guide:report:42');
+$members = $cache->getTagItems('guide:users');
+$tagKey = $cache->getTagKey('guide:users');
+$cache->tag('guide:reports')->clear();
+$after = $cache->get('guide:report:42', 'missing');
 ```
 
-## 缓存自减
+标签不会改变读取方法。`getTagItems()` 返回驱动内部缓存标识，用于诊断，不保证是原始逻辑键或跨驱动相同的格式。也可使用 `tag($name)->append($key)` 将已有键加入标签。`clear()` 清理当前驱动/前缀，不应当作业务请求里的常规操作；标签清理与并发写入不是跨全部键的事务。
 
-仅针对数值类型。
+File 的 `prefix` 是单个安全目录名；Redis 应使用唯一非空前缀，例如 `product:cache:`。需要独立清理的 Redis 前缀不能相互包含。RC 不对 Redis 执行 FLUSHDB，也不对共享 Memcache 执行全局 flush。
+
+## 切换连接与生产部署
 
 ```php
-$cache = cache();
-$cache->set('name', 5);
-$cache->dec('name');
-$cache->dec('name', 3);
+$default = cache();
+$file = cache('raw', 'file');
+$redis = cache('raw', 'redis'); // 使用前先准备对应服务和 PHP 客户端。
 ```
 
-## 获取缓存
+业务通常只使用默认连接。确需独立配置时再选择连接名，不修改共享原生 `handler()` 的数据库、前缀或序列化选项。
 
-```php
-$cache = cache();
-$cache->get('name');
-```
+- File 目录必须位于可写的外部 `runtime_path()`，不能放在只读 PHAR 内。客户数据库和持久文件不属于缓存目录。
+- Redis 优先 phpredis；未安装时可使用兼容的可选 Predis。ACL、TLS、Unix Socket 和 Cluster 应按实际运行环境配置，连接失败不降级成另一种存储。
+- 多进程通过框架驱动重新取得连接，不保存原生 handler 跨 fork 使用，也不要在主进程里预热业务 Socket。
+- Windows File 通过不等于 Redis 并发、Cluster 或多机部署已验。计数、锁、限流等功能上线前要用正式缓存验证。
+- Memcache/Memcached 服务必须只允许可信写入者，扩展自身可能先于 RC 解码对象，不能仅靠 `allowed_classes` 保护任意共享服务。
 
-如果缓存 key 不存在，可以返回指定默认值：
-
-```php
-$cache = cache();
-$cache->get('name', 'tom');
-```
-
-## 缓存数组
-
-缓存器支持直接缓存数组，无需手动序列化：
-
-```php
-$cache = cache();
-$data = [1, 2, 3, 4];
-$cache->set('data', $data);
-$get = $cache->get('data');
-return $get;
-```
-
-## 数组追加数据
-
-如果缓存值是数组，可以通过 `push()` 追加：
-
-```php
-$cache = cache();
-$cache->set('data', [1, 2, 3, 4]);
-$cache->push('data', 5);
-$get = $cache->get('data');
-return $get;
-```
-
-## 删除缓存
-
-```php
-$cache = cache();
-$cache->delete('name');
-```
-
-## 获取并删除缓存
-
-```php
-$cache = cache();
-$name = $cache->pull('name');
-```
-
-`pull()` 会返回原缓存值后再删除对应 key。当前实现对 `0`、`false`、空字符串这类“假值”也会正常删除，不会因为值本身为假而漏删。
-
-## 清空缓存
-
-```php
-$cache = cache();
-$cache->clear();
-```
-
-## 不存在则写入缓存
-
-```php
-$cache = cache();
-$name = $cache->remember('name', 'tom');
-```
-
-如果 `name` 不存在，则会写入 `'tom'`。
-
-也可以传闭包，只有缓存未命中时才会执行：
-
-```php
-$cache = cache();
-$user = $cache->remember('user:1', function () {
-    return ['id' => 1, 'name' => 'tom'];
-});
-```
-
-## 缓存标签
-
-某些时候我们需要为缓存归集数据，这时可以使用缓存标签功能：
-
-```php
-$cache = cache();
-$cache->tag('tag')->set('name1', 'value1');
-$cache->tag('tag')->set('name2', 'value2');
-
-$cache->tag('tag')->clear();
-```
-
-缓存标签不会改变正常读取操作，所以获取方式依然是：
-
-```php
-$cache = cache();
-$cache->get('name1');
-```
-
-支持同时指定多个缓存标签：
-
-```php
-$cache = cache();
-$cache->tag(['tag1', 'tag2'])->set('name1', 'value1');
-$cache->tag(['tag1', 'tag2'])->set('name2', 'value2');
-
-$cache->tag(['tag1', 'tag2'])->clear();
-```
-
-可以追加某个缓存标识到标签：
-
-```php
-$cache = cache();
-$cache->tag('tag')->append('name3');
-```
-
-## 获取标签的缓存标识列表
-
-```php
-$cache = cache();
-$cache->getTagItems('tag');
-```
-
-返回 tag 标签下所有缓存 key。
-
-## 获取实际标签名
-
-```php
-$cache = cache();
-$cache->getTagKey('tag');
-```
-
-## 切换缓存配置
-
-注意：以下示例以当前 `config/cache.php` 为准。
-
-```php
-$cache_default = cache();
-$cache_file = cache('raw', 'file');
-$cache_file->set('name', 'tom');
-
-$cache_rediscluster = cache('raw', 'rediscluster');
-$cache_rediscluster->set('name', 'tom');
-```
+底层复用原版 [ThinkCache](https://github.com/top-think/think-cache)。源码、框架原子扩展和升级边界分别处理，不把 RC 扩展冒称为原版 API。
 
 
 

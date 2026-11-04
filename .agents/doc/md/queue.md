@@ -1,339 +1,162 @@
-﻿# 队列与消费
+# 队列与消费
 
-## 简介
+任务通过 `queue()` 投递，消费者由框架独立进程运行。内置 Redis 队列复用原版 Workerman Redis/RedisQueue，连接、消息边界和生命周期在 RC 适配层处理。无需业务自行启动 Redis 引擎或事件循环。
 
-rcmaker 集成了队列投递与消费能力，当前内置的是基于 Redis 的队列实现。
+> 队列使用 BRPOP，**没有 ACK 或可见性超时**。进程取出消息后崩溃可能丢失任务，不能承诺“至少一次”或“恰好一次”。支付、库存等业务必须有持久任务记录、幂等键和对账补偿。
 
-- 生产端通过助手函数 `queue()` 投递消息。
-- cli 模式下可以根据配置自动启动消费进程。
-- 当前支持的连接类型为 `redis` 和 `redisCluster`。
+## 配置一个任务进程
 
-如果你需要的是 RabbitMQ、Kafka 之类的独立消息系统，这页文档不适用。
-
-
-## 配置文件
-
-配置文件在 `config/queue.php`，示例如下：
+下面是 `config/queue.php` 示例。Redis 服务和 PHP 客户端按环境准备：同步生产可用 phpredis 或可选 Composer Predis，Workerman 消费使用框架异步连接。
 
 ```php
 <?php
 return [
-	//队列设置
-	'enable' => false, //是否开启redis队列
+    'enable' => true,
     'connection' => [
-    	'default' => [
-    		'type'=>'redis',
-	        'host' => '127.0.0.1',
-	        'port' => 6379,
-	        'expire' => 0,
-	        'queue' => [     
-	        	'prefix' => '', // key 前缀    
-	            'max_attempts'  => 5, // 消费失败后，重试次数
-	            'retry_seconds' => 5, // 重试间隔，单位秒
-	        ]
-	    ]
+        'default' => [
+            'type' => 'redis',
+            'host' => rcEnv('redis.host', '127.0.0.1'),
+            'port' => rcEnv('redis.port', 6379),
+            'password' => rcEnv('redis.password', ''),
+            'database' => 0,
+            'timeout' => 5,
+            'read_timeout' => 5,
+            'queue' => [
+                'prefix' => 'my-product:',
+                'max_attempts' => 5,
+                'retry_seconds' => 5,
+            ],
+        ],
     ],
-    //消费进程设置
-    'consumer_process'=>[
-    	'RC_consumer'  => [
-	        'handler'     => RC\Helper\Process\QueueConsumer::class,
-	        'count'       => 8, // 可以设置多进程同时消费
-	        'bootstrap' => [
-	        	RC\Helper\Redis\Raw::class //消费进程需要同时加载redis
-	        ],
-	        'constructor' => [
-	            // 消费者类目录
-	            'consumer_dir' => BASE_PATH . '/support/queue'
-	        ]
-	    ]
+    'consumer_process' => [
+        'QUEUE_ORDERS' => [
+            'handler' => \RC\Helper\Process\QueueConsumer::class,
+            'count' => 2,
+            'bootstrap' => [\RC\Helper\Db\Medoo::class],
+            'constructor' => ['consumer_dir' => BASE_PATH . '/apps/orders/model/queue'],
+        ],
     ],
-    
 ];
 ```
 
-其中：
+`enable` 控制框架是否自动启动这些消费者，不代表关闭手动生产。消费进程的 bootstrap 只加载任务实际需要的组件；此例用内置 Medoo，其他数据库引擎应改为对应配置，不要在消费者内调用 `Medoo::start()`。
 
-- `enable` 为 `true` 时，cli 模式下会自动把 `consumer_process` 中定义的消费进程并入启动流程。
-- `connection` 为连接配置。
-- `consumer_process` 为消费进程配置。
+## 投递
 
-### connection 说明
+普通 CLI/FPM 没有活动 Workerman 循环时同步发送；Workerman 中 `queue()` 默认异步发送：
 
-- `type`：当前支持 `redis`、`redisCluster`。
-- `host`：当 `type=redis` 时为单机地址；当 `type=redisCluster` 时为地址数组。
-- `port`：单机 Redis 端口。
-- `queue.prefix`：队列 key 前缀。
-- `queue.max_attempts`：消费失败后的最大重试次数。
-- `queue.retry_seconds`：重试基础间隔秒数。
-
-你也可以继续配置其他 Redis 连接参数，例如：`timeout`、`read_timeout`、`persistent`、`password`、`database`。
-
-### consumer_process 说明
-
-`consumer_process` 用于定义队列消费进程。常用参数有：
-
-- `handler`：通常使用 `RC\Helper\Process\QueueConsumer::class`。
-- `count`：消费进程数量。
-- `bootstrap`：消费进程启动时额外加载的类。默认场景通常需要包含 `RC\Helper\Redis\Raw::class`。
-- `constructor.consumer_dir`：消费者类目录。
-
-框架会递归扫描 `consumer_dir` 下的 PHP 文件，并按文件相对路径推导类名。因此消费者类的命名空间需要和目录结构保持一致。
-
-### 消费失败与重试
-
-如果消费失败，也就是消费者 `handle()` 中抛出了异常或 `Error`，消息会进入延迟队列等待重试。
-
-重试次数通过 `max_attempts` 控制，重试间隔按当前尝试次数线性递增：
-
-- 第 1 次重试：`1 * retry_seconds`
-- 第 2 次重试：`2 * retry_seconds`
-- 第 3 次重试：`3 * retry_seconds`
-
-以此类推，直到超过 `max_attempts`。
-
-超过最大重试次数后，消息会进入失败队列：
-
-```text
-{prefix}{redis-queue}-failed
+```php
+queue()->send('orders', ['order_id' => 123]);
+queue()->send('orders', ['order_id' => 124], 30);
 ```
 
-其中 `prefix` 就是 `queue.prefix` 配置值。
+延迟单位为秒，须为非负整数。数据须能正确 JSON 编码，优先传业务编号，不传文件正文或大对象。随机消息 id 是不透明字符串，不代替业务幂等编号。
 
-## 向队列投递消息
+**send() 没有布尔返回值，不能用它的返回值判断成功。**同步未传回调时，写入失败会抛异常；异步未传回调的远端失败会记录日志。需要异步结果时：
 
-可以使用助手函数 `queue()` 获取队列客户端。
+```php
+$confirmed = null;
+queue()->send('orders', ['order_id' => 125], static function (bool $ok) use (&$confirmed): void {
+    $confirmed = $ok;
+    // 在这里记录业务投递结果；false 时结合幂等记录处理，不无限立即重发。
+});
+```
+
+回调可能稍后才发生；`send()` 返回时的 `$confirmed` 不代表最终结果，不要据此马上回复“Redis 已确认”。本地背压可立即失败，网络失败也可能已写入，不能一概理解为“未入队”。
+
+控制器确实需要等待 Redis 确认时，可明确使用同步生产者；这会阻塞当前 Worker 等待一次 Redis 操作，应有合理超时：
+
+```php
+$orderId = validator()->check($req->post('order_id'), ['rule' => 'pint', 'range' => [1, PHP_INT_MAX]]);
+$producer = \RC\Helper\Queue\RedisQueue\Client::connection('default', null);
+$producer->send('orders', ['order_id' => $orderId]);
+return $req->json(['submitted' => true])->withStatus(202);
+```
+
+Redis 确认也不代表业务消费完成。更高吞吐的异步接口可以先返回本地受理状态，但不能把它写成已确认投递或处理成功。
+
+## 应用自己的消费者
+
+创建 `apps/orders/model/queue/UpdateOrder.php`：
 
 ```php
 <?php
-namespace app\index\controller;
-class test{
+namespace app\orders\model\queue;
 
-    public function queueSend($req){
-         // 队列名
-        $queue = 'send-mail';
-        // 数据，可以直接传数组，无需序列化
-        $data = ['to' => 'someBody@mail.com', 'content' => 'hello'];
-        // 投递消息
-        queue()->send($queue,$data);
-        
-        /*
-        queue()->send($queue,$data,60); //60秒后延时投递消息
-        */
-        return 'redis queue send test ok';
-    }
-}
-```
+/** 订单应用专用任务；由框架扫描、初始化组件并传入消息。 */
+class UpdateOrder
+{
+    public string $queue = 'orders';
+    public string $connection = 'default';
+    public int $worker_id = 0;
 
-常规同步投递成功时通常不返回数据；如果底层 Redis 调用失败，调用侧应按实际运行结果进行异常处理与验证。
-
-也可以传入延迟秒数：
-
-```php
-queue()->send($queue, $data, 60);
-```
-
-## 在其他项目投递
-
-在非 rcmaker 环境下，只要消息结构保持一致，也可以直接按 Redis key 约定投递。
-
-```php
-<?php
-namespace app\index\controller;
-class test{
-
-    private function redis_queue_send($redis, $queue, $data, $delay = 0) {
-        $queue_waiting = '{redis-queue}-waiting';
-        $queue_delay = '{redis-queue}-delayed';
-        $now = time();
-        $package_str = json_encode([
-            'id'       => rand(),
-            'time'     => $now,
-            'delay'    => $delay,
-            'attempts' => 0,
-            'queue'    => $queue,
-            'data'     => $data
-        ]);
-        if ($delay) {
-            return $redis->zAdd($queue_delay, $now + $delay, $package_str);
+    /** 示例假定已有 orders(id,state) 表；状态赋值可重复，真实业务仍须设计幂等。 */
+    public function handle(array $data): void
+    {
+        $id = validator()->check($data['order_id'] ?? null, ['rule' => 'pint', 'range' => [1, PHP_INT_MAX]]);
+        if (SDB(null)->table('orders')->where('id', $id)->update(['state' => 'processed']) === false) {
+            throw new \RuntimeException('Order update failed.');
         }
-        return $redis->lPush($queue_waiting.$queue, $package_str);
-    }
-
-    public function queueSend($req){
-         // 队列名
-        $queue = 'send-mail';
-        // 数据，可以直接传数组，无需序列化
-        $data = ['to' => 'someBody@mail.com', 'content' => 'hello'];
-        //实例化redis 如果在非rcmaker框架 可以自己实现  例如 【$redis = new Redis;  $redis->connect('127.0.0.1', 6379);】
-        $redis = redis();
-        // 投递消息
-        $send = $this->redis_queue_send($redis,$queue,$data,0);
-        return $send ? '投递成功' : '投递失败';
     }
 }
 ```
 
-## 消费
+消费者没有 HTTP 请求，因此使用 `SDB(null)`，数据库初始化由进程 bootstrap 完成。这里是纯数据库任务，不是表单提交；表单写入继续用自动表单。
 
-消费者目录由 `config/queue.php` 中 `consumer_process[*].constructor.consumer_dir` 指定。
+| 代码位置 | 命名空间 |
+| --- | --- |
+| 应用任务 `apps/orders/model/queue/` | `app\orders\model\queue` |
+| 全局公共任务 `support/queue/` | `support\queue` |
 
-例如新建消费者处理类 `./support/queue/MyMailSend.php`：
+扫描目录只放有效消费者，不混入基类、说明脚本或普通模型。每类须有公开 `handle($data)`、非空 `queue`（也可为队列名数组）；`connection` 选配置连接。`worker_id` 需要时显式声明，避免动态属性。新增类后按项目 Composer 规则更新自动加载。
 
-```php
-<?php
-namespace support\queue;
-class MyMailSend
-{
-    // 要消费的队列名
-    public $queue = 'send-mail';
+## 多应用与独立进程
 
-    // 连接名
-    public $connection = 'default';
+消费者是独立任务进程，不是 `type=app` HTTP 进程组。`bind_process` 不会自动启动或停止消费者；应用目录只说明代码归属，不隔离 Redis 队列。
 
-    public $worker_id = 0;
+- 多进程消费同一队列是竞争分发，不是广播；生产与消费的连接、数据库、前缀和队列名须一致。
+- 慢任务与快任务放不同扫描目录和队列，再配置不同消费进程组。不要把父目录和子目录同时扫描，导致重复注册。
+- Windows 用于开发，Linux 按部署配置扩展进程数。业务兼容 SQLite/MySQL/PostgreSQL，不写死驱动、路径或 Windows 行为。
+- 消费者目录不存在时会提示并返回，不会替用户创建目录。类名和目录映射必须正确。
 
-    // 消费
-    public function handle($data)
-    {
-        // 无需反序列化
-        var_export($data); // 输出 ['to' => 'someBody@mail.com', 'content' => 'hello']
-    }
-}
-```
+## 失败、重试与失败钩子
 
-说明：
+`handle()` 正常返回表示本次处理结束；仅返回 false **不会**触发重试，必须抛异常或 Error。`max_attempts=5` 表示首次执行后最多重试 5 次，共最多 6 次；设为 0，首次失败即进失败队列。
 
-- `queue` 表示该消费者订阅的队列名。
-- `connection` 表示使用哪个连接，默认是 `default`。
-- `worker_id` 会在消费进程启动后由框架写入。
-- `handle($data)` 直接收到反序列化后的消息数据。
-
-当前消费流程相当于自动 ack。只有 `handle()` 正常执行完成，消息才算消费成功；如果抛出异常或 `Error`，当前消息会进入重试或失败流程。
-
-
-## 根据适用场景配置多个消费进程
-
-有时候我们需要根据队列处理的任务场景不同分配不同的消费消费进程进行处理，例如我们处理耗时任务的进程需要和一般消费比较快的进程分开（避免耗时消费影响常规消费），我们就可以设置不同的消费进程应对此问题
-
-例如修改配置文件 `config/queue.php`：
-```php
-    ...其他配置省略参考上文
-
- //消费进程设置
-    'consumer_process'=>[
-    	'RC_consumer_slow'  => [ //开启4个消费线程处理耗时任务
-	        'handler'     => RC\Helper\Process\QueueConsumer::class,
-	        'count'       => 4, // 可以设置多进程同时消费
-	        'bootstrap' => [
-	        	RC\Helper\Redis\Raw::class //消费进程需要同时加载redis
-	        ],
-	        'constructor' => [
-	            // 消费者类目录
-	            'consumer_dir' => BASE_PATH . '/support/queue/slow'
-	        ]
-	    ],
-	    'RC_consumer_fast'  => [ //开启8个消费线程处理常规任务
-	        'handler'     => RC\Helper\Process\QueueConsumer::class,
-	        'count'       => 8, // 可以设置多进程同时消费
-	        'bootstrap' => [
-	        	RC\Helper\Redis\Raw::class //消费进程需要同时加载redis
-	        ],
-	        'constructor' => [
-	            // 消费者类目录
-	            'consumer_dir' => BASE_PATH . '/support/queue/fast'
-	        ]
-	    ]
-    ]
-```
-
-如上设置后，可以把耗时消费者放入 `/support/queue/slow`，把常规消费者类放入 `/support/queue/fast`。
-
-注意：如果 `consumer_dir` 目录不存在，消费进程会输出提示并直接返回，不会自动创建目录。
-
-
-
-## 多连接队列配置
-
-我们可以配置多个连接并切换连接投递消息
-
-例如修改配置文件 `config/queue.php`：
-```php
-<?php
-return [
-	//队列设置
-	'enable' => true, //是否开启redis队列
-    'connection' => [
-    	'default' => [
-    		'type'=>'redis',
-	        'host' => '127.0.0.1',
-	        'port' => 6379,
-	        'queue' => [     
-	        	'prefix' => '', // key 前缀    
-	            'max_attempts'  => 5, // 消费失败后，重试次数
-	            'retry_seconds' => 5, // 重试间隔，单位秒
-	        ]
-	    ],
-	    'other' => [
-    		'type'=>'redis',
-	        'host' => '127.0.0.1',
-	        'port' => 6379,
-	        'database'=>2,
-	        'queue' => [     
-	        	'prefix' => '', // key 前缀    
-	            'max_attempts'  => 5, // 消费失败后，重试次数
-	            'retry_seconds' => 5, // 重试间隔，单位秒
-	        ]
-	    ],
-	    'redisCluster' => [
-	    	'type'=>'redisCluster',
-	        'host' => ['127.0.0.1:9000','127.0.0.1:9001','127.0.0.1:9002','127.0.0.1:9003','127.0.0.1:9004','127.0.0.1:9005'],
-	        'timeout' => 2,
-	        'expire' => 0,
-	        'queue' => [     
-	        	'prefix' => '', // key 前缀    
-	            'max_attempts'  => 5, // 消费失败后，重试次数
-	            'retry_seconds' => 5, // 重试间隔，单位秒
-	        ]
-	    ]
-    ]
-```
-
-如上配置后，就有三个连接：`default`、`other`、`redisCluster`。
-
-### 多连接队列投递消息
-```php
-queue()->send($queue,$data); //默认  `default`
-queue('other')->send($queue,$data); //切换为 `other` 并投递消息
-queue('redisCluster')->send($queue,$data); //切换为 `redisCluster` 并投递消息
-```
-
-### 多连接队列消费
+第 N 次重试等待 `retry_seconds × N` 秒，延迟扫描约每秒执行，负载会影响实际时间。不可恢复的任务可以直接终止重试：
 
 ```php
-<?php
-namespace support\queue;
-class MyMailSend
-{
-    // 要消费的队列名
-    public $queue = 'send-mail';
-
-    // 连接名
-	public $connection = 'other'; // 设置为 `other`，代表只消费 `queue('other')` 投递的消息
-
-    public $worker_id = 0;
-
-    // 消费
-    public function handle($data)
-    {
-        // 无需反序列化
-        var_export($data); // 输出 ['to' => 'someBody@mail.com', 'content' => 'hello']
-    }
-}
+throw new \RC\Helper\Queue\RedisQueue\UnretryableException('任务资源已永久删除');
 ```
 
-## 注意事项
+失败钩子只修改允许的上下文字段，配置在消费者启动阶段，不放在每个 HTTP 请求里：
 
-- 队列消费依赖 cli 模式运行；普通 PHP-FPM 请求本身不会常驻消费消息。
-- 消费者类目录和命名空间要对应，否则框架按路径推导类名时会找不到类。
-- 消费者里的异常不要无声吞掉，否则失败重试机制不会生效。
-- 如果消息体很大或投递频率很高，要同时评估 Redis 内存占用和失败队列堆积情况。
+```php
+queue()->onConsumeFailure(static function (\Throwable $error, array $package): array {
+    return ['max_attempts' => 2, 'data' => $package['data']];
+});
+```
+
+允许返回 `data`、`attempts`、`max_attempts`、字符串 `error`；不能改消息 id、队列、生成时间或延迟。钩子抛错或返回非法修改会记录并沿用原消息，不直接放行。
+
+| Redis 键 | 用途 |
+| --- | --- |
+| `prefix + {redis-queue}-waiting + 队列名` | 等待消费 |
+| `prefix + {redis-queue}-delayed` | 延迟与重试 |
+| `prefix + {redis-queue}-failed` | 失败记录 |
+
+这些是兼容的内部协议，不建议业务手写信封。其他 PHP 项目也应复用框架客户端投递；不要复制旧 rand/JSON/lPush 拼装逻辑绕过检查。失败队列没有自动业务补偿或无限保留保障，应监控积压并制定恢复策略。
+
+## 多连接、Cluster 与 TLS
+
+在 `connection` 中增加连接名后，生产端用 `queue('other')`，消费类的 `connection='other'`；不同配置名不自动代表不同服务，仍须设置独立数据库或前缀。
+
+Cluster 用 `type=redisCluster` 和主机数组，数据库只能为 0。默认 `{redis-queue}` 标签使相关键同槽；自定义前缀的首个哈希标签也必须一致且非空，不因增加节点就自动拆散同一队列。
+
+ACL 可使用 username/password；TLS 在连接中配置 `scheme=rediss` 和 `context.ssl`，CA、客户端证书/私钥放外部受控文件，不能关闭证书校验。读取超时须为有限正数，不使用无限等待。网络断开后不会盲目重发已经可能执行的写入。
+
+## 容量与退出
+
+异步默认最多 1024 个未确认公开发送、16 MiB 待发预算，完整 JSON 消息上限 512 MiB；它们是上限，不是预分配内存，也不保证 PHP 堆能容纳这么大的任务。优先传业务 ID，设置与实际内存相适应的限额并监控失败队列。
+
+框架接管正常停止/重载时的队列排空。不要在自定义停止回调中直接 close 全部连接代替它：`close()` / `Client::closeAll()` 是立即中止，不能保证在途任务完成。强杀仍可能丢任务，网络失败可能结果未知；BRPOP 的可靠性限制见 [Redis 官方说明](https://redis.io/docs/latest/commands/brpop/)。

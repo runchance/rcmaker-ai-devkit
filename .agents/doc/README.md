@@ -42,6 +42,7 @@ php index.php start
 
 | 现在要做什么 | 从这里开始 |
 | --- | --- |
+| 更新已有项目 | [升级检查与迁移提醒](md/upgrade.md) |
 | 写接口或页面 | [控制器](md/controller.md)、[请求对象](md/request.md)、[响应对象](md/response.md) |
 | 配置路由和多应用 | [路由](md/route.md)、[多应用](md/apps.md) |
 | 访问数据库和缓存 | [数据库配置](md/db/config.md)、[Redis](md/db/redis.md)、[模型](md/db/model.md) |

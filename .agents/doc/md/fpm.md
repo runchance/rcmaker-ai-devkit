@@ -4,7 +4,7 @@ FPM / PHP-MOD 模式适合把 rcmaker 作为传统 PHP Web 项目运行，由 Ng
 
 ## 环境要求
 
-1. PHP 版本 8.1 及以上。
+1. PHP-FPM 8.5.x；CLI 与 FPM 的 PHP 版本需分别确认。
 2. 安装 Apache 2.4、Nginx 1.x 或 Tengine 2.x。
 3. Web 站点根目录应指向项目的 `./public` 目录。
 4. `./runtime/logs` 需要可写权限。如果目录所属用户和 PHP-FPM 运行用户不同，需要同步调整目录权限或所有者。

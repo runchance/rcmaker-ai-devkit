@@ -14,6 +14,8 @@ rcmaker 内置了 Excel 读写组件，入口为：
 
 ## 运行依赖
 
+旧扩展使用的 `RC\Helper\XLSXWriter_BuffererWriter` 类型别名支持首次直接加载，也兼容 Composer authoritative 模式；不必先创建 Excel 写入器。旧类型提示、子类和构造参数保留，普通启动不提前加载 Excel。新业务仍使用 `xlsx()` / `X()`，不要绕过框架的写入校验与临时文件管理。
+
 当前实现依赖 PHP 的压缩和 XML 读取能力：
 
 - 写入 `.xlsx` 依赖 `ZipArchive`
@@ -29,7 +31,7 @@ namespace app\index\controller;
 class test{
     public function excel($req)
     {
-                $writer = X();
+        $writer = X();
         $header = array(
           'created'=>'date',
           'product_id'=>'integer',
@@ -43,12 +45,20 @@ class test{
             array('2015-01-12',324,2,'88.00','none','=D3*0.05'),
         );
 
-        $writer->writeSheetHeader('Sheet1', $header);
-        foreach($data as $row){
-            $writer->writeSheetRow('Sheet1', $row);
+        $directory = phar_path() . '/data/exports';
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Cannot create export directory.');
         }
-        $filename = public_path().'/example.xlsx';
-        $writer->writeToFile($filename);
+        $filename = $directory . '/example-' . bin2hex(random_bytes(8)) . '.xlsx';
+        try {
+            $writer->writeSheetHeader('Sheet1', $header);
+            foreach ($data as $row) {
+                $writer->writeSheetRow('Sheet1', $row);
+            }
+            $writer->writeToFile($filename);
+        } finally {
+            $writer->close();
+        }
         return $req->D($filename,'example.xlsx');
     }
 }
@@ -56,6 +66,12 @@ class test{
 ```
 
 访问 `http://localhost:8680/test/excel` 弹出下载窗口
+
+导出写到外部 `data/exports`，二进制运行时也可写，不要写入默认只读的包内 `public_path()`。示例为每次导出生成独立文件名，实际项目应制定保留或清理策略。示例公式来自固定数据；导出用户输入时，使用字符串列或在写入前调用 `$writer->setAutoFormula(false)`。
+
+在 `finally` 中显式 `close()`。清理失败会抛异常，并保留失败记录；恢复目录权限或排除占用后，可对同一写入器再调用 `close()`，但不能继续写入。析构只是尽力清理，不能代替错误处理，也不保证文件一定删除。
+
+目标旁的发布暂存文件同样受管理：失败后无法删除的文件可在 `close()` 时重试清理；成功移动后即解除对旧暂存名称的归属，不会因为后续任务复用名称而删除新文件。这不是文件锁或断电持久性保证，输出目录仍应由项目控制。
 
 组件更多使用方法请参考 [PHP_XLSXWriter](https://github.com/mk-j/PHP_XLSXWriter)
 

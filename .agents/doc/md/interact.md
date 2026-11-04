@@ -40,7 +40,7 @@ NO_COLOR=1 php index.php interact
 | --- | --- | --- |
 | 目标操作系统 | `auto` | 自动识别，也可选择 Linux、macOS、Windows |
 | 目标架构 | `auto` | 自动识别，也可选择 `x86_64`、`aarch64` |
-| PHP 版本 | `8.4` | 支持 PHP `8.1` 至 `8.5` |
+| PHP 版本 | `8.5` | 固定使用 PHP 8.5，直接显示，不再询问版本 |
 | 额外排除路径 | 空 | 在默认排除规则之外继续排除文件或目录，多个路径用英文逗号分隔 |
 | 源码加密 | 否 | 启用后使用构建机平台对应的 `rcmakerbeast` |
 | 自定义 INI | 空 | 可以输入 ini 内容，也可以填写 `.ini` 文件路径 |
@@ -53,6 +53,8 @@ NO_COLOR=1 php index.php interact
 | Windows | `build/rcmaker.exe` |
 
 框架会自动处理 `phar.readonly=0`，不需要修改系统 `php.ini`。构建过程会校验平台、架构、Phar 入口和下载 ZIP 的内部文件名。
+
+> **扩展跟随目标 Micro，不跟随构建机 PHP。**构建不会自动补装扩展。使用 PostgreSQL 等可选数据库时，先确认目标运行时包含对应 PDO 驱动；例如 `pgsql` 不能代替 `pdo_pgsql`。在目标程序中执行实际数据库用例后再交付，不能仅凭构建成功判断运行环境完整。
 
 独立程序不带参数时默认按前台 `start` 启动：
 
@@ -74,14 +76,16 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 构建器默认只收集运行所需内容，以下文件不会进入单文件程序：
 
-- Markdown、reStructuredText 和源码映射文件：`*.md`、`*.markdown`、`*.rst`、`*.map`
+- 普通 Markdown、reStructuredText 和源码映射文件：`*.md`、`*.markdown`、`*.rst`、`*.map`；组件的 LICENSE、COPYING、NOTICE 等版权声明保留
 - AI、IDE、版本控制和临时目录：`.agents/`、`.cursor/`、`.claude/`、`.codex/`、`.gemini/`、`.github/`、`.git/`、`.idea/`、`.vscode/`、`.tmp/`
 - 外置数据、构建、测试和开发工具目录：`data/`、`build/`、`runtime/`、`scripts/`、`tests/`、`tools/`、`node_modules/`、`coverage/`、`official/`
 - 包管理和开发清单：`composer.json`、`composer.lock`、`package.json`、各类前端 lock 文件、PHPUnit/PHPStan/Psalm 配置、Docker Compose 文件等
 - 旧 Windows 入口与便捷脚本：`windows.php`、`windows.bat`
 - `vendor/` 中依赖包附带的测试、示例、基准和文档目录
+- 客户配置与凭据：`.env`、`.env.*`、`auth.json`、`.npmrc`、`.netrc`、`.git-credentials` 等
+- 旧默认数据库：项目根的 `RCMAKER.db` 及 `-wal`、`-shm`、`-journal` 辅助文件，不删除原文件
 
-默认规则不会笼统排除 JSON、YAML、证书、模板或 `public/` 资源，避免误删业务运行时文件。`.env` 也会保留；不希望把私密配置打进程序时，应在“额外排除路径”中填写 `.env`，并在部署时把它放到可执行程序旁。
+默认规则不会笼统排除 JSON、YAML、证书、模板、数据库资源或 `public/`，避免误删业务运行时文件。上述默认排除不能替代敏感文件检查；其他名称的客户数据库或密钥仍应放到外部 `data/` 或显式排除。部署时把客户 `.env` 和需要的持久数据放在程序旁，不要分发整个 `build/`。纯目录加密与二进制构建的收集规则不同，不能认为加密会自动隐藏非 PHP 凭据。
 
 二进制默认直接读取包内 `public/` 和 `view/`，静态应用可以从 PHAR 预加载及返回资源，不需要附带外部静态目录。包内文件只读；上传目录、运行时生成文件或需要单独更新的前端资源，应通过 `.env` 的 `app.public_path` 指向外部绝对路径。日志、PID、缓存和模板编译结果始终写入外部 `runtime/`。
 
@@ -89,7 +93,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 选择 `2` 后可以加密单个 PHP 文件或整个目录，并可继续下载运行时或生成单文件程序。
 
-只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具会直接使用当前主机对应的 `rcmakerbeast`；只有同时下载独立 PHP 或生成单文件程序时，才会继续询问这些目标参数。
+只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具会直接使用当前主机对应的 `rcmakerbeast`；同时下载独立 PHP 或生成单文件程序时，会询问目标系统和架构，PHP 固定为 8.5。
 
 主要配置包括：
 
@@ -98,7 +102,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 | 输入路径 | 必填，相对于项目根目录，也支持绝对路径 |
 | 输出路径 | 必填，菜单会根据输入自动给出建议路径 |
 | 目标平台与架构 | 仅下载运行时或生成单文件程序时显示；默认自动识别 |
-| PHP 版本 | 仅下载运行时或生成单文件程序时显示，默认 `8.4` |
+| PHP 版本 | 仅下载运行时或生成单文件程序时显示，固定 `8.5` |
 | 排除路径 | 仅目录模式显示，可排除文件或目录 |
 | 覆盖目标 | 默认关闭，防止误覆盖已有文件 |
 | 下载独立 PHP | 可将匹配的 `php` 或 `php.exe` 放在输出旁 |
@@ -130,11 +134,14 @@ sudo php index.php interact
 生成的路径会按 systemd 指令类型分别处理：`WorkingDirectory` 使用不带引号的绝对路径，`ExecStart`、`ExecReload` 和 `ExecStop` 的可执行文件路径使用命令行引号。例如二进制模式会生成：
 
 ```ini
+Type=simple
 WorkingDirectory=/home/rcmaker
-ExecStart="/home/rcmaker/build/rcmaker.bin" start -d
+ExecStart="/home/rcmaker/build/rcmaker.bin" start
 ExecReload="/home/rcmaker/build/rcmaker.bin" reload
 ExecStop="/home/rcmaker/build/rcmaker.bin" stop
 ```
+
+当前交互工具使用 Type=simple，让 systemd 直接监督前台主进程，所以 ExecStart 不带 -d，也不生成 RemainAfterExit=yes。旧 Type=forking 模板不能只删除或添加 -d 来混用；升级已有服务时重新注册，并检查 systemctl cat 服务名中的实际内容。注册只启用开机启动，不会立刻启动服务；启动后查看 systemctl status 和 journalctl。
 
 > [!NOTE]
 > systemd 的 `WorkingDirectory` 不能用命令行引号包裹。为兼容不同版本的 systemd，交互工具会拒绝包含空格、引号或反斜杠的项目路径；遇到这种情况，请先把项目移动到常规 Linux 绝对路径后再注册服务。
@@ -143,11 +150,13 @@ ExecStop="/home/rcmaker/build/rcmaker.bin" stop
 
 选择 `4` 可以生成以下算法的私钥和公钥：
 
-- `RS256`、`RS384`、`RS512`
-- `ES256`、`ES384`
+- `RS256`、`RS384`、`RS512`、`PS256`
+- `ES256`、`ES384`、`ES256K`
 - `EDDSA` / Ed25519
 
 RSA 和 EC 使用 OpenSSL，EdDSA 使用 Sodium。生成文件写入项目 `ssl/` 目录：
+
+`PS256` 生成的是 RSA 密钥，实际签名和校验还需 `composer require phpseclib/phpseclib:^3.0`。Windows 缺少系统 openssl.cnf 时框架可使用内置配置，通常不必额外下载；确有自定义需求再填写配置路径。这一步生成签名密钥，不生成浏览器信任的 HTTPS 证书。HMAC 随机密钥和完整鉴权配置见 [令牌与鉴权](md/module/token.md)。
 
 ```text
 ssl/RS256_123456.key
