@@ -115,7 +115,7 @@ Use `php index.php start` on every platform. On Windows, the framework superviso
 
 Treat Windows as a development profile when it cannot run the production process topology. A successful Windows single-process run does not validate Linux multi-worker state sharing, locking, transactions, restart behavior or concurrency.
 
-For static asset protection, reuse `interact` option 7 / framework `RC\Cli\EncryptStatic` and `RC\StaticFile\Cipher`, never invent another cipher or HTTP decryptor. Read `.agents/doc/md/static-encryption.md`; enable preload on the dedicated static APP group, preserve keys, and explain that browsers still receive plaintext. Windows replicas each keep their own preloaded plaintext; Linux inherits a pre-fork snapshot. Do not run in-place encryption against a live application.
+For static protection, prefer the independent build-time option: defaults to all static apps/files and changes only the private build copy. PHP encryption is separate. Standalone directory encryption is `interact` option 6 (`7` exits). Reuse framework `RC\Cli\BuildStaticAssets`, `EncryptStatic` and `RC\StaticFile\Cipher`; never invent another cipher/decryptor. Read `.agents/doc/md/static-encryption.md`; configure preload on the dedicated APP group, preserve keys, and explain browser plaintext/key-extraction limits. Windows replicas preload separately; Linux inherits a pre-fork snapshot. Do not encrypt a live application's source directory.
 
 - Keep request handlers stateless. Never depend on a static property, global array, singleton field or local temporary file being visible to another worker.
 - Store shared state through configured rcmaker Cache, Redis, Session or database components.

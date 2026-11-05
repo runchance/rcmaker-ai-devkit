@@ -8,8 +8,12 @@ Protect HTML, JS, CSS, images and other static files at rest and inside a packag
 
 ## Interactive Workflow
 
+For an encrypted delivery with plaintext development sources, choose build option 1. Static protection defaults to enabled when static roots exist, selecting all applications/files; it is independent of PHP source encryption and supports app/extension/algorithm selection. Only the private build copy changes. Existing ciphertext is authenticated before rekeying. Packaged-only `config/static_assets_build.php` binds the chosen apps without rewriting source config; overlapping roots must be selected together. Paths and preload settings remain unchanged. PHP files are skipped and retain their existing entry/`enable_static_php` behavior; use PHP source encryption to protect them and the key configuration.
+
+The separate directory workflow remains available:
+
 1. Back up original assets and keys, and stop the affected application.
-2. Run `php index.php interact`; choose `7. 加密静态应用资源`.
+2. Run `php index.php interact`; choose `6. 加密静态应用资源`. Exit is now option 7 (also the default).
 3. Select a configured static application or a directory, then all files (`*`) or selected extensions.
 4. Choose the algorithm, profile and output directory. Explicitly confirm replacement.
 5. Restart, inspect actual pages/assets, then build the executable.
@@ -47,6 +51,18 @@ Repeated encryption authenticates existing ciphertext first. Rotation adds a new
 
 The default limit is 16 MiB plaintext per file. Larger configured limits require corresponding runtime memory. Authentication completes before any plaintext is returned; this is not streaming video encryption. Normal GET, HEAD, gzip and Last-Modified requests work. Range may fall back to a complete `200` response, not partial decryption.
 
-Selected plaintext, missing keys and authentication failures fail closed. Unselected extensions may remain plain. PHP executables, `.env`, symlinks and junctions are rejected as encryption input; encrypted static applications do not execute PHP files.
+Selected plaintext, missing keys and authentication failures fail closed. Unselected extensions may remain plain. Standalone directory encryption rejects PHP executables, `.env`, symlinks and junctions, and does not execute static PHP. Build-only protection skips PHP and preserves the original PHP execution policy.
 
 Use existing `public_path()` rules. `public/` and `config/` are included in binary builds; packaged ciphertext can be served directly from PHAR. Do not put required keys in the excluded `data/` directory. Consider PHP source protection to avoid distributing literal key configuration, or reference a separately provided deployment environment. Neither approach is an unbreakable licensing mechanism.
+
+## Measured Impact
+
+On 2026-11-05, a dedicated Ubuntu host ran PHP 8.5.12 / Workerman 5.2.3 with one APP worker, 32 concurrent connections, two pinned PHP/curl-multi clients and three alternating rounds. All approximately 1.24 million timed responses across 36 samples matched; no HTTP/client errors occurred. Results include the per-process cipher-capability check optimization. Median RPS:
+
+| Asset | Plain/preloaded | Encrypted/preloaded | Plain/live | Encrypted/live |
+| --- | ---: | ---: | ---: | ---: |
+| ~8 KiB JS | 17,610 | 17,008 | 9,063 | 9,128 |
+| Same JS, gzip | 18,799 | 19,583 | 6,954 | 4,990 |
+| ~64 KiB image | 12,366 | 11,531 | 6,843 | 4,497 |
+
+Preloaded throughput was comparable, not guaranteed identical: JS/image medians were about 3.4%/6.8% lower and gzip about 4.2% higher; variation does not prove encryption makes serving faster. Without preload, JS was roughly unchanged while gzip/image were about 28%/34% lower. This measures complete file/authentication/response/compression paths, not only AES cost. Uncached plaintext gzip also compresses per request; neither path automatically caches content after its first visit. Configure preload extensions/budgets; builds do not silently expand them. These are source/disk-path measurements, not universal hardware, uncached PHAR or sustained-capacity guarantees.
