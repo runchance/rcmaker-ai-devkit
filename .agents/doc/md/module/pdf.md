@@ -267,4 +267,4 @@ $pdf->printTemplate($block, 15, 20, 60, 24);
 - `writeHTML()` 支持 HTML/CSS 子集及百分号/Base64 SVG data URI，不是浏览器渲染器。嵌套图片仍受 `markup_allowed_paths`、`allowed_hosts` 限制，默认不能访问任意本地文件或远程地址。
 - 默认分发字体可随程序打包，不需要放在可执行文件旁。当前已验证内置/Composer PHAR 和 Linux x86_64 普通、加密 Micro；这不代表所有字体、复杂排版或 PDF/A 合规已经验收。
 
-当前框架的响应、资源和迁移细节见源码包中的 `vendor/runchance/rcmaker-framework/data/docs/pdf-migration.md`（开发文档不进入默认二进制）。上游 API 参考 [TCPDF 官方项目](https://github.com/tecnickcom/TCPDF) 与 [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf)。
+响应、资源和迁移请结合本页及[升级检查](md/upgrade.md)；开发文档不进入默认二进制。上游 API 参考 [TCPDF 官方项目](https://github.com/tecnickcom/TCPDF) 与 [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf)。

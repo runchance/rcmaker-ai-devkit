@@ -45,6 +45,8 @@ jobs:
             "release_tag": "${GITHUB_REF_NAME}",
             "commit": "${GITHUB_SHA}",
             "rcmaker_major": 3,
+            "framework_package": "runchance/rcmaker-php",
+            "php_minimum": "8.5.12",
             "repository": "https://github.com/runchance/rcmaker-ai-devkit"
           }
           JSON
@@ -57,11 +59,17 @@ jobs:
               .github \
               AGENTS.md \
               CLAUDE.md \
-              GEMINI.md
+              GEMINI.md \
+              -x '.agents/doc/star/*'
           )
 
           if unzip -Z1 "${archive}" | grep -qx "README.md"; then
             echo "Root README.md must not be included in ${archive}." >&2
+            exit 1
+          fi
+
+          if unzip -Z1 "${archive}" | grep '^\.agents/doc/star/' >/dev/null; then
+            echo "Unreferenced website game assets must not enter the AI DevKit." >&2
             exit 1
           fi
 

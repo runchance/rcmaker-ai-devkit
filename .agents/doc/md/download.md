@@ -1,6 +1,6 @@
 # 独立 PHP CLI 下载
 
-新版 rcmaker 仅支持 PHP `8.5.x`，本页提供对应的独立 PHP CLI。每个 ZIP 压缩包内只有一个 `php` 或 `php.exe`，适合在未安装系统 PHP 的机器上运行脚本、创建项目或启动 rcmaker。
+新版 rcmaker 要求 **PHP 8.5.12 或更高版本**。本页当前提供 PHP 8.5 系列的独立 PHP CLI，系列名称不代表实际补丁版本，下载后以 `php -v` 为准。每个 ZIP 只有一个 `php` 或 `php.exe`，可运行脚本、创建项目或启动 rcmaker。
 
 > [!IMPORTANT]
 > 本页公开列出独立 PHP CLI。安装脚本还会从 `/download/composer` 自动安装 Composer。构建单文件程序所需的 Micro SFX 和源码保护组件不提供手工下载入口；请使用 `php index.php interact`，由框架自动选择、校验并获取所需资源。

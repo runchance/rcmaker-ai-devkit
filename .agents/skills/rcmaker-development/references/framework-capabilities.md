@@ -13,11 +13,13 @@
 1. 当前项目中已经运行的相邻代码和测试。
 2. 当前项目的 `config/`、`.env.example`、`composer.json`。
 3. `.agents/doc/md/` 下与任务对应的文档。
-4. `vendor/runchance/rcmaker-framework/src/` 当前安装版本源码。
+4. `vendor/runchance/rcmaker-php/src/` 当前安装版本源码；使用自定义 vendor-dir 时按 Composer 配置定位。
 
 以上是检索顺序，不是让遗留业务代码凌驾于框架契约。相邻实现用于确认约定，不证明它一定正确。文档描述用途，源码决定当前版本实际行为；冲突时按当前源码核实并指出差异，不照抄已知绕过组件或有缺陷的用法。
 
 ## 项目能力地图
+
+当前包为 `runchance/rcmaker-php`，最低 PHP 8.5.12，不限定 8.5.x。通过 Composer 安装后由框架生成入口与配置；`index.php` 统一启动各平台，Windows 可用生成的 `windows.bat`。新项目 `.env` 只含最小运行配置，完整选项在 `.env.example`；不要整份复制或为了启用某项能力补入所有外部服务。初始化见 `project-init.md`，旧分离包切换只按 `migration.md` 操作。
 
 | 领域 | 项目入口 | 文档入口 |
 | --- | --- | --- |

@@ -299,7 +299,7 @@ $user = $db->table('user')->where('username','tom','OR')->where('mobile','138888
 以上链式操作对应的SQL语句类似：`SELECT * FROM user WHERE (username = 'tom' OR mobile = '13888888888') AND active = 1 LIMIT 1`
 
 ### where 或 whereOr 闭包查询
-> 需要 `runchance/rcmaker-framework >=2.8.7`
+> 统一包 `runchance/rcmaker-php` 已包含此能力，无需另装旧框架包。
 
 > where(Closure)
 > 简写 w(Closure)

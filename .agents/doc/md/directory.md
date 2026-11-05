@@ -1,9 +1,32 @@
 ﻿# rcmaker目录结构
 
+## 新项目默认结构
+
+由 `runchance/rcmaker-php` 初始化。模板提供最小可运行应用，不附带演示业务；配置和业务生成后归项目维护。
+
+```text
+.
+├── apps/index/controller/index.php  默认控制器
+├── apps/functions.php              公共函数，默认加载
+├── config/                         应用、组件、进程和交付配置
+├── public/                         静态资源
+├── support/middleware/             全部应用共用的中间件目录
+├── view/                           按需使用的模板
+├── vendor/runchance/rcmaker-php/    Composer 管理的框架和模板
+├── index.php                       统一入口
+├── composer.json                   项目依赖和自动加载
+├── windows.bat                     Windows 初始化时生成，双击启动统一入口
+├── .env.example                    完整配置参考，默认仍为独立运行组合
+└── .env                            最小运行配置，按需覆盖，不公开提交
+```
+
+`data/`、`runtime/` 与 `build/` 在使用时创建。新项目不生成根级 `scripts/`、`tools/`、`windows.php`；交付工具使用 `php index.php interact`。详见[初始化规则](md/project-init.md)。
+
+<details>
+<summary>旧版项目壳的扩展示例结构（新初始化器不生成这些演示文件）</summary>
+
 ```
 .
-├── PROJECT_CONTEXT.md            AI开发时创建并维护的上下文，便于更换模型后继续开发
-│
 ├── apps                          多应用目录
 │   ├── api                       API应用目录(演示应用目录可以删除)
 │   │   └── controller            应用控制器目录
@@ -88,6 +111,8 @@
         └── upload.html           文件上传演示模板（演示示例文件）
 ```
 
+</details>
+
 ## 外置 data 目录
 
 `data/` 既保存应用运行时使用的 AI 技能库、本地数据库、知识文档和资料，也是 AI 创建辅助文件的统一工作区。判断标准不是文件用途是否明确，而是它是否属于应用运行所需的框架职责。文件型数据库是明确例外：它虽然是运行依赖，但本质上属于持久数据，仍放在 `data/database/`。
@@ -110,13 +135,7 @@ $dataPath = phar_path() . '/data';
 
 所有新建的 SQLite 等文件型数据库都必须放在 `data/database/`，运行时使用 `phar_path() . '/data/database'` 定位；其 `-wal`、`-shm`、journal 等伴随文件与主数据库一并保护。`apps/<app>/database/` 和 `support/database/` 只放迁移器与数据库基础设施代码，不放实际数据库文件。已有项目如果使用 `runtime/database/`，不得直接移动；迁移前需要明确授权，并完成备份、停写、配置切换和回滚验证。
 
-AI 可以按需创建根级 `data/` 目录及其内部子目录，但不得任意新增根目录文件或其他根级目录。开发交接文件 `PROJECT_CONTEXT.md` 是明确例外；开发人员明确点名授权的单个文件也可作为例外。
-
-## AI 开发上下文
-
-使用 AI DevKit 开发时，AI 必须在项目根目录维护 `./PROJECT_CONTEXT.md`：开始或恢复工作先读，首次实质开发时不存在就创建，开发阶段完成、需求变化、最终回复和已知模型交接前及时更新。记录当前目标、约束与关键决策、已完成和未完成事项、相关文件、实际验证结果及下一步，让其他模型能接着开发。
-
-它保存精简的当前状态，不存聊天原文、内部推理、密钥或大段日志；详细资料仍放 `data/docs/`。接手模型应对照最新需求和代码核实记录，不能把历史记录当成新的操作授权。该文件由目标项目维护，不随通用 DevKit 安装包分发或更新覆盖，也不作为运行依赖；默认二进制构建会按 `.md` 排除规则排除它。
+AI 可以按需创建根级 `data/` 目录及其内部子目录，但不得任意新增根目录文件或其他根级目录。开发交接文件 `PROJECT_CONTEXT.md` 是明确例外，按 DevKit 的上下文规则持续维护，不随 DevKit 覆盖或进入二进制；开发人员在当前任务明确指定的其他文件也可作为限定范围的例外。
 
 ## 公共函数放在哪里
 

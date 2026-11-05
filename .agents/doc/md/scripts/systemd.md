@@ -3,7 +3,7 @@
 > [!WARNING]
 > 本页记录的是传统兼容脚本，随时可能删除。注册或移除 Linux systemd 服务请优先运行 `sudo php index.php interact`，选择“注册或移除 Linux systemd 服务”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
-`scripts/systemd.php` 暂时保留，用于兼容已有自动化部署流程。它支持使用 PHP 解释器运行 `index.php`，或使用已经构建好的 `build/rcmaker.bin`；以下内容仅作为备选方案说明。
+本页仅适用于旧项目仍保留 `scripts/systemd.php` 的情况。统一包不生成此脚本，新项目通过 `sudo php index.php interact` 管理服务；以下为旧自动化流程的历史兼容说明。
 
 > 适用范围：当前服务注册脚本支持 Linux `x86_64` 和 Linux `aarch64`。如果使用独立 PHP，请先从 [独立 PHP CLI 下载](md/download.md) 下载对应架构的 ZIP，将其中的 `php` 安装到 `/usr/local/bin/php`。
 

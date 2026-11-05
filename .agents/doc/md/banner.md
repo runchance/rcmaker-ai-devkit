@@ -180,7 +180,7 @@ return [
 | 变量 | 内容 |
 | --- | --- |
 | `{framework.name}` | 框架名称，当前为 `RCMAKER`。 |
-| `{framework.version}` | 当前安装的 rcmaker-framework 版本。 |
+| `{framework.version}` | 当前安装的 runchance/rcmaker-php 版本。 |
 | `{app.name}` | `banner.app.name` 配置。 |
 | `{app.version}` | `banner.app.version` 配置。 |
 | `{php.version}` | PHP 版本。 |

@@ -5,9 +5,11 @@ This repository contains the rcmaker AI DevKit intended to be installed at the r
 1. `.agents/skills/rcmaker-development/SKILL.md`
 2. The task-specific references linked from that Skill
 3. The corresponding framework documentation under `.agents/doc/`
-4. The target project's current usage and, when an API remains unclear, `vendor/runchance/rcmaker-framework/src/`
+4. The target project's current usage and, when an API remains unclear, `vendor/runchance/rcmaker-php/src/` (resolve Composer's configured vendor-dir when customized)
 
 Do not start target-project implementation until the framework capability mapping required by the Skill is complete. When maintaining this AI DevKit itself, preserve its installable root layout and validate references against the bundled `.agents/doc/` snapshot.
+
+This DevKit targets `runchance/rcmaker-php` and PHP >= 8.5.12, not the retired split shell/framework packages. New projects use `composer require runchance/rcmaker-php`, then the package's initializer; never replace the application's entry with the framework's Composer plugin. Read the local initialization/migration guides before creating a project or changing its dependencies. Keep generated `.env` minimal and use `.env.example` only as the complete option reference.
 
 ## Project Context And Model Handoff
 

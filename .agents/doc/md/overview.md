@@ -4,7 +4,7 @@
 
 <https://rcmaker.runchance.com>
 
-rcmaker 采用 Apache License 2.0，框架可以免费用于个人、团队和商业项目。源码在 [GitHub](https://github.com/runchance/rcmaker)，欢迎 Star。
+rcmaker 采用 Apache License 2.0，框架可以免费用于个人、团队和商业项目。源码在 [GitHub](https://github.com/runchance/rcmaker-php)，欢迎 Star。
 
 rcmaker 是一个面向快速交付的 PHP 常驻内存应用框架。它保留了 PHP 与 Composer 生态成熟、开发高效的优势，同时提供多应用架构与应用级进程隔离能力：不同应用可以绑定不同的 APP 进程组，独立配置监听端口、进程数量、重启策略和资源配额。
 
@@ -102,9 +102,9 @@ php index.php interact
 - 继续支持通过 Composer 引入成熟第三方组件，不封闭 PHP 生态
 - 框架内置高频能力，减少项目重复封装和依赖组合成本
 
-### 7. 专注 PHP 8.5
+### 7. 现代 PHP 与稳定依赖
 
-- 新版仅支持 PHP 8.5.x，运行环境和打包目标保持一致
+- 最低要求 PHP 8.5.12，不限定 8.5.x；打包还需选择已发布且满足最低要求的目标运行时
 - 使用第三方正式稳定版，不依赖开发分支或预发布版本
 - 旧项目升级前先升级 PHP，并核对组件迁移说明
 

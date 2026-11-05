@@ -11,7 +11,7 @@ php -v
 composer --version
 ```
 
-新版仅支持 PHP `8.5.x`。全新环境用下面的一条命令同时安装 PHP 8.5 和 Composer。
+需要 PHP **8.5.12 或更高版本**。全新环境可用下面的命令同时安装官网提供的 PHP 8.5 运行时和 Composer。
 
 Linux / macOS：
 
@@ -32,22 +32,24 @@ Windows 安装目录位于 `%LOCALAPPDATA%\rcmaker\bin`，不需要把 `php.exe`
 Linux 和 macOS：
 
 ```shell
-composer create-project runchance/rcmaker
+mkdir rcmaker
 cd rcmaker
-cp .env.example .env
+composer require runchance/rcmaker-php
 ```
 
 Windows：
 
 ```bat
-composer create-project runchance/rcmaker
+mkdir rcmaker
 cd rcmaker
-copy .env.example .env
+composer require runchance/rcmaker-php
 ```
 
-## 3. 启动服务
+允许 Composer 加载本包插件，并确认初始化项目。若跳过，执行 `php vendor/bin/rcmaker init` 和 `composer dump-autoload` 后继续。详细规则见[项目初始化](md/project-init.md)。
 
-默认配置使用 SQLite、文件缓存和文件 Session，不依赖 Redis、MySQL 或额外的 ORM 包。先用这个本地组合跑通业务，部署时再按配置切换，不要把数据库或缓存驱动写死在业务代码里。已有项目升级不要用示例覆盖自己的 `.env`。
+默认配置使用 SQLite、文件缓存和文件 Session，不依赖 Redis、MySQL 或额外的 ORM 包。先跑通业务，部署时按配置切换，不要写死驱动。已有项目按[迁移步骤](md/migration.md)操作，不要用示例覆盖自己的 `.env`。
+
+## 3. 启动服务
 
 Linux 和 macOS：
 

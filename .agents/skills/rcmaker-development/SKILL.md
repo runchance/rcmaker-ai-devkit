@@ -1,6 +1,6 @@
 ---
 name: rcmaker-development
-description: Develop, debug, optimize, test and package rcmaker V3 applications using the installed framework's native components and directory conventions. Use for rcmaker APIs, data access, background processes, static applications and standalone binaries; preserve the project's chosen dependencies and business behavior.
+description: Develop, debug, optimize, test and package applications using runchance/rcmaker-php, its native components and directory conventions. Use for RCMAKER APIs, data access, background processes, static applications and standalone delivery; preserve configured dependencies and business behavior.
 ---
 
 # rcmaker 开发约束
@@ -8,6 +8,8 @@ description: Develop, debug, optimize, test and package rcmaker V3 applications 
 目标：让熟悉 rcmaker 的开发者能沿框架目录和组件直接阅读、审查、维护 AI 生成的代码。不是在 rcmaker 内再造一个框架，也不是把某个业务项目复制成模板。
 
 区分三类信息：框架事实以当前安装源码为准；目录和代码组织遵守本 DevKit 与项目约定；业务算法、参数、存储策略等服从当前需求。过去项目的特殊设计不能变成通用强制规则。
+
+当前目标是统一包 `runchance/rcmaker-php`，最低 PHP 8.5.12，不限 8.5.x。新建项目先读 `.agents/doc/md/project-init.md`，迁移旧分离包先读 `migration.md`；不要重新下载旧项目壳。`.env` 保持最小，完整选项只在 `.env.example` 查阅，未填写项使用框架默认值。
 
 ## 项目上下文与换模型接续（必做）
 
@@ -21,7 +23,7 @@ description: Develop, debug, optimize, test and package rcmaker V3 applications 
 
 1. 检查工作区改动、目标应用、相邻实现、相关配置与部署方式，保留用户已有改动。
 2. 阅读 [framework-capabilities.md](references/framework-capabilities.md)，再按下表读本次需要的参考与 `.agents/doc/` 原文，不一次加载全部文档。
-3. 不确定方法签名、返回类型、错误或常驻复用行为时，检查 `vendor/runchance/rcmaker-framework/src/`。本地文档确实缺失时再查官方文档，不猜 API。
+3. 不确定方法签名、返回类型、错误或常驻复用行为时，检查 `vendor/runchance/rcmaker-php/src/`；自定义 vendor-dir 先读 Composer 配置。本地文档确实缺失时再查官方文档，不猜 API。
 4. 给出简短能力映射，例如“输入=Request+Validator，数据=AutoForm/SDB，响应=Request JSON，后台=既有消费者”。只有项目、文档、源码都确认不适用，才新增必要适配，并说明缺口和维护边界。
 
 | 本次任务 | 必读参考 |

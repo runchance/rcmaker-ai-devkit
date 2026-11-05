@@ -14,23 +14,18 @@
 ## 第一次使用
 
 1. 运行一键环境安装命令，或确认 `php -v` 和 `composer --version` 可以运行。
-2. 使用 Composer 创建项目并复制 `.env`。
+2. 安装框架，确认由框架生成项目文件和 `.env`。
 3. 启动服务，访问 `http://127.0.0.1:8680/`。
 4. 修改默认控制器，返回字符串、JSON 或页面。
 
 ```shell
-composer create-project runchance/rcmaker
+mkdir rcmaker
 cd rcmaker
-cp .env.example .env
+composer require runchance/rcmaker-php
 php index.php start
 ```
 
-Windows 将复制命令换成：
-
-```bat
-copy .env.example .env
-php index.php start
-```
+Linux、macOS 和 Windows 使用相同的项目命令。首次安装允许 Composer 插件并确认初始化；跳过时执行 `php vendor/bin/rcmaker init`，再运行 `composer dump-autoload`。需要 PHP **8.5.12 或更高版本**。已有项目不要重新生成配置，先看[老项目迁移](md/migration.md)。
 
 > [!TIP]
 > 没有 PHP 或 Composer 时，不必分别查找安装包。前往 [安装与启动](md/install.md)，运行对应平台的一键安装命令即可。
@@ -43,6 +38,7 @@ php index.php start
 | 现在要做什么 | 从这里开始 |
 | --- | --- |
 | 更新已有项目 | [升级检查与迁移提醒](md/upgrade.md) |
+| 从旧包切换新包 | [迁移步骤与回退](md/migration.md) |
 | 写接口或页面 | [控制器](md/controller.md)、[请求对象](md/request.md)、[响应对象](md/response.md) |
 | 配置路由和多应用 | [路由](md/route.md)、[多应用](md/apps.md) |
 | 访问数据库和缓存 | [数据库配置](md/db/config.md)、[Redis](md/db/redis.md)、[模型](md/db/model.md) |
@@ -58,4 +54,4 @@ php index.php start
 - 常驻内存模式下，修改配置、路由、模板引擎选项或依赖后要重启服务。
 - 多应用需要独立资源时使用 APP 进程组，不需要隔离时继续使用主进程组即可。
 
-完整的设计、适用场景和性能说明见 [框架概览](md/overview.md)。源码位于 [GitHub](https://github.com/runchance/rcmaker)，采用 Apache License 2.0。
+完整的设计、适用场景和性能说明见 [框架概览](md/overview.md)。源码位于 [GitHub](https://github.com/runchance/rcmaker-php)，采用 Apache License 2.0。

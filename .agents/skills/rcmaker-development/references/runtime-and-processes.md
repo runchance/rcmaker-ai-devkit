@@ -18,9 +18,11 @@ Application configuration:
 ```php
 // config/app.php
 return [
-    'api' => [
-        'domains' => ['api.example.com'],
-        'bind_process' => 'RC_APP_API',
+    'app' => [
+        'api' => [
+            'domains' => ['api.example.com'],
+            'bind_process' => 'RC_APP_API',
+        ],
     ],
 ];
 ```

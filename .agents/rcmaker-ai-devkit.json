@@ -5,5 +5,7 @@
   "release_tag": null,
   "commit": null,
   "rcmaker_major": 3,
+  "framework_package": "runchance/rcmaker-php",
+  "php_minimum": "8.5.12",
   "repository": "https://github.com/runchance/rcmaker-ai-devkit"
 }

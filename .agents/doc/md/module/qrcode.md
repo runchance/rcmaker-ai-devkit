@@ -137,6 +137,6 @@ $array = \RC\Helper\QRtools::tcpdfBarcodeArray('Hello RCmaker', 'QR,H');
 
 图片入口接收等宽 `01` 字符串行，任一输出边不超过1024像素，JPEG需实际运行时支持。文件名省略则输出字节；传文件名则静默保存，PNG可用 `saveandprint: true` 同时输出。可写流由调用方关闭。数组入口保留 `num_rows/num_cols/bcode` 结构，仍复用原版编码器；Web接口通常继续用 `$req->Q()`，不必自行输出图片。
 
-这不包含 QRspec、位流/纠错内部对象、QRinput 位流计算、自定义 bstream 和结构化追加，也不代表其他QRtools缓存/调试方法全部恢复。详细用法见源码包中的 `vendor/runchance/rcmaker-framework/src/Helper/Qrcode/README.md`；原生 API 参考 [tc-lib-barcode](https://github.com/tecnickcom/tc-lib-barcode)。
+这不包含 QRspec、位流/纠错内部对象、QRinput 位流计算、自定义 bstream 和结构化追加，也不代表其他 QRtools 缓存/调试方法全部恢复。详细用法见源码包中的 `vendor/runchance/rcmaker-php/src/Helper/Qrcode/README.md`；原生 API 参考 [tc-lib-barcode](https://github.com/tecnickcom/tc-lib-barcode)。
  
 

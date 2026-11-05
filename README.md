@@ -4,7 +4,7 @@
 
 [中文](#中文说明) · [English](#english)
 
-rcmaker AI DevKit 是面向 [rcmaker](https://github.com/runchance/rcmaker) V3 的 AI 开发工具包，包含项目规则、技能库、多模型入口和本地框架文档。它帮助 AI 在开发前识别框架已有能力，按照 rcmaker 的目录、组件、多应用和进程模型完成项目，减少重复实现、错误用法和后期返工。
+rcmaker AI DevKit 是面向 [RCMAKER PHP](https://github.com/runchance/rcmaker-php) 统一框架包的 AI 开发工具包，包含项目规则、技能库、多模型入口和本地框架文档。它帮助 AI 在开发前识别框架已有能力，按照框架目录、组件、多应用和进程模型完成项目，减少重复实现、错误用法和后期返工。
 
 它只参与开发，不影响项目运行，也不会进入 rcmaker 默认的二进制交付产物。
 
@@ -36,7 +36,7 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 | `AGENTS.md` | 通用项目级 AI 开发入口 |
 | `.agents/skills/rcmaker-development/` | rcmaker 开发、调试、优化和交付 Skill |
 | `.agents/skills/pear-admin-product-ui/` | 未指定前端框架时的管理控制台 Skill |
-| `.agents/doc/` | rcmaker V3 本地文档快照 |
+| `.agents/doc/` | 当前 rcmaker-php 本地文档快照 |
 | `.agents/rcmaker-ai-devkit.json` | AI DevKit 版本、发布标签和兼容版本信息 |
 | `CLAUDE.md` | Claude Code 项目入口 |
 | `GEMINI.md` | Gemini CLI 项目入口 |
@@ -45,7 +45,9 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 
 ### 安装
 
-在 rcmaker 项目根目录执行：
+用于 PHP 8.5.12 或更高版本、已初始化的 `runchance/rcmaker-php` 项目。还没有项目时，先按[项目初始化](https://rcmaker.runchance.com/doc/#/md/project-init)执行 Composer 安装和初始化，不另下载旧项目壳。
+
+在项目根目录执行：
 
 ```shell
 php index.php interact
@@ -72,7 +74,7 @@ GEMINI.md
 
 Release ZIP 也不应包含仓库维护文件、发布脚本或额外的外层目录。`interact` 只下载并解压这个专用资产，不使用 GitHub 自动生成的源码压缩包。
 
-> 旧版 rcmaker 没有 AI DevKit 菜单时才需要手工解压。Windows 用户应确认隐藏目录 `.agents`、`.cursor` 和 `.github` 已完整解压，并在更新前保留项目自定义规则。
+> 需要手工安装时，也应先确认项目已使用 `runchance/rcmaker-php`。Windows 用户应确认隐藏目录 `.agents`、`.cursor` 和 `.github` 已完整解压，并在更新前保留项目自定义规则；不要把手工安装当成旧框架迁移。
 
 #### 发布新版本
 
@@ -86,6 +88,8 @@ git push origin v1.0.0
 工作流按允许列表打包，不会把仓库根目录 `README.md` 或发布工作流放入安装包。
 
 发布工作流会把标签版本写入 `.agents/rcmaker-ai-devkit.json`。例如推送 `v1.0.0` 后，安装包中的 `version` 为 `1.0.0`；rcmaker `interact` 可读取该文件显示当前已安装的 AI DevKit 版本。源码仓库中的 `0.0.0-dev` 只表示尚未打包的开发版本。
+
+清单中的 `framework_package` 和 `php_minimum` 标明当前目标包与最低 PHP。`rcmaker_major: 3` 是安装器已有的兼容协议标识，保留以兼容当前安装器，不表示新 Composer 包仍使用旧 V3 项目壳。
 
 ### 开始使用
 
@@ -112,15 +116,15 @@ AI 开始实质开发时会在目标项目创建或读取 `./PROJECT_CONTEXT.md`
 
 ### 使用边界
 
-- 本项目面向 rcmaker V3，不混用 V2 配置和 API。
+- 本项目面向 `runchance/rcmaker-php`；旧分离包需先按迁移文档核对，不混用旧项目壳的安装方式和 API。
+- `.env` 保持最小，完整选项只在 `.env.example` 查阅；二进制完整打包默认不变，按需组件选择保存到 `config/build.php`。
 - `.agents/doc/` 是本地文档快照；接口存在差异时，以目标项目当前安装的框架源码为准。
 - Agent 不替代开发人员审查，也不会自动授予数据库、部署、生产环境或框架源码修改权限。
 - 项目自己的补充规则可以继续写入 `AGENTS.md`，但不要删除 rcmaker Skill 入口。
 
 ### 相关项目
 
-- rcmaker：<https://github.com/runchance/rcmaker>
-- rcmaker framework：<https://github.com/runchance/rcmaker-framework>
+- RCMAKER PHP：<https://github.com/runchance/rcmaker-php>
 - 官方网站：<https://rcmaker.runchance.com>
 - 使用文档：<https://rcmaker.runchance.com/doc/>
 
@@ -130,7 +134,7 @@ AI 开始实质开发时会在目标项目创建或读取 `./PROJECT_CONTEXT.md`
 
 **Teach AI to build with rcmaker, instead of treating it as a generic PHP project.**
 
-rcmaker AI DevKit is a project-level AI development toolkit for [rcmaker](https://github.com/runchance/rcmaker) V3. It combines project instructions, reusable skills, multi-agent entry points, and local framework documentation so coding agents can reuse native rcmaker capabilities and work safely with long-running processes, multiple applications, process groups, static preload, and standalone binary delivery.
+rcmaker AI DevKit is a project-level AI development toolkit for the unified [RCMAKER PHP](https://github.com/runchance/rcmaker-php) package. It combines project instructions, reusable skills, multi-agent entry points, and local framework documentation so coding agents can reuse native capabilities and work safely with long-running processes, multiple applications, process groups, static preload, and standalone delivery.
 
 The package is used during development only. It does not affect application runtime and is excluded from rcmaker's default binary build output.
 
@@ -155,7 +159,7 @@ The package is used during development only. It does not affect application runt
 | AGENTS-aware coding agents | `AGENTS.md` |
 | rcmaker development Skill | `.agents/skills/rcmaker-development/` |
 | Pear Admin console Skill | `.agents/skills/pear-admin-product-ui/` |
-| Local rcmaker V3 documentation | `.agents/doc/` |
+| Current rcmaker-php documentation | `.agents/doc/` |
 | Installed AI DevKit version manifest | `.agents/rcmaker-ai-devkit.json` |
 | Claude Code | `CLAUDE.md` |
 | Gemini CLI | `GEMINI.md` |
@@ -164,7 +168,7 @@ The package is used during development only. It does not affect application runt
 
 ### Installation
 
-Run the rcmaker interactive tool from the root of an rcmaker project:
+Use an initialized `runchance/rcmaker-php` project with PHP 8.5.12 or newer. If you do not have a project yet, follow [Project Initialization](https://rcmaker.runchance.com/doc/#/md/project-init.en) first. Run the interactive tool from that project's root:
 
 ```shell
 php index.php interact
@@ -191,7 +195,7 @@ GEMINI.md
 
 The release ZIP must not contain repository maintenance files, release scripts, or an additional top-level directory. The rcmaker `interact` flow should download this dedicated release asset rather than a GitHub-generated source archive.
 
-Manual extraction is only needed with older rcmaker versions that do not provide the AI DevKit menu. In that case, make sure hidden directories are extracted and preserve project-specific instructions before updating.
+For manual installation, first confirm the project uses `runchance/rcmaker-php`. Extract the hidden directories completely and preserve project-specific instructions. Installing the DevKit does not migrate an old framework.
 
 #### Publishing a release
 
@@ -206,6 +210,8 @@ The workflow packages an explicit allowlist, so the repository root `README.md` 
 
 The release workflow writes the tag version into `.agents/rcmaker-ai-devkit.json`. For example, a `v1.0.0` tag produces an installed `version` of `1.0.0`. The rcmaker `interact` command can read this manifest to display the installed AI DevKit version. The source value `0.0.0-dev` identifies an unpackaged development checkout.
 
+`framework_package` and `php_minimum` identify the current target. The existing installer still requires `rcmaker_major: 3` as a compatibility-protocol marker; it does not mean the unified package uses the retired V3 shell.
+
 ### Usage
 
 Open the installed rcmaker project in a supported coding agent and describe the feature you want to build. The project entry files direct the agent to the relevant Skill, local framework documentation, and current project source.
@@ -218,14 +224,14 @@ Before implementation, read and strictly follow the root AGENTS.md, then load th
 
 ### Compatibility and scope
 
-- Built for rcmaker V3; do not mix in V2 configuration or APIs.
+- Built for `runchance/rcmaker-php` on PHP >= 8.5.12; migrate split-package projects explicitly instead of reusing their scaffolding instructions.
+- Keep `.env` minimal and use `.env.example` as reference. Full binary packaging remains the default; optional component choices are saved to `config/build.php`.
 - `.agents/doc/` is a bundled documentation snapshot. When behavior differs, the framework source installed in the target project is authoritative.
 - This package does not replace developer review or grant permission to modify databases, production systems, deployments, or framework source.
 - Project-specific instructions may be added to `AGENTS.md`, but the rcmaker Skill entry must remain available.
 
 ### Links
 
-- rcmaker: <https://github.com/runchance/rcmaker>
-- rcmaker framework: <https://github.com/runchance/rcmaker-framework>
+- RCMAKER PHP: <https://github.com/runchance/rcmaker-php>
 - Website: <https://rcmaker.runchance.com>
 - Documentation: <https://rcmaker.runchance.com/doc/>

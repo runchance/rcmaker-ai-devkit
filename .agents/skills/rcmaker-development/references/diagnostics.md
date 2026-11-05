@@ -7,7 +7,7 @@
 排障前收集：
 
 ```text
-rcmaker-framework 版本
+runchance/rcmaker-php 安装版本（先核实 composer.json / composer.lock）
 PHP 版本与 CPU 架构
 Workerman/Swoole 版本
 CLI、FPM 还是混合模式

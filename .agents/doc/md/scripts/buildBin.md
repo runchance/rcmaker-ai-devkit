@@ -3,7 +3,7 @@
 > [!WARNING]
 > 本页记录的是传统兼容脚本，随时可能删除。构建单文件可执行程序请优先运行 `php index.php interact`，选择“构建二进制可执行文件”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
-`scripts/buildBin.php` 暂时保留，用于兼容已有 CI 或参数化构建流程。它可以把当前 rcmaker 项目的代码、依赖和 PHP Micro 运行时合并为单个可执行程序；以下内容仅作为备选方案说明。
+本页仅适用于旧项目仍保留 `scripts/buildBin.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact`。旧脚本可合并代码、依赖和 PHP Micro；以下仅为历史兼容说明。
 
 ## 支持范围
 
@@ -13,7 +13,7 @@
 | macOS x86_64 / Apple Silicon | `build/rcmaker.bin` |
 | Windows x86_64 | `build/rcmaker.exe` |
 
-当前框架只能使用 PHP 8.5 Micro。传统脚本可能保留旧版选项和默认值，必须显式传入 `--with-php=8.5`，不能按旧默认值构建。Windows AArch64 暂未提供。Micro SFX 和源码保护组件不提供手工下载入口。
+当前下载仓库提供 PHP 8.5 Micro，实际版本需不低于 8.5.12；框架不限定在 8.5.x。传统脚本可能保留旧默认值，请显式传入 `--with-php=8.5`。Windows AArch64 暂未提供。Micro SFX 和源码保护组件不提供手工下载入口。
 
 ## 构建环境
 
@@ -39,7 +39,7 @@ php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5 [其他选项]
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `--with-php=8.5` | 必须显式传入 | 当前框架只支持 PHP 8.5；不要依赖旧脚本默认值 |
+| `--with-php=8.5` | 必须显式传入 | 当前下载仓库提供的系列；实际 PHP 需 >=8.5.12，不限制未来更高版本 |
 | `--platform=auto` | `auto` | `auto`、`linux`、`macos`、`windows` |
 | `--arch=auto` | `auto` | `auto`、`x86_64`、`aarch64` |
 | `--custom-ini=...` | 空 | 注入 ini 文本或读取 `.ini` 文件 |
@@ -139,10 +139,11 @@ php -d phar.readonly=0 ./scripts/buildBin.php \
 
 ## 运行产物
 
+默认配置可直接启动，不需要把整份 `.env.example` 复制到程序旁。需要自定义配置时，在程序同目录创建最小 `.env`，只填写需要覆盖的项；已有部署配置不要覆盖。
+
 Linux 或 macOS：
 
 ```shell
-cp .env.example ./build/.env
 ./build/rcmaker.bin
 
 # 后台运行
@@ -152,7 +153,6 @@ cp .env.example ./build/.env
 Windows：
 
 ```bat
-copy .env.example build\.env
 build\rcmaker.exe
 ```
 

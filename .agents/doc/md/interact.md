@@ -2,6 +2,8 @@
 
 rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进制构建、PHP 与静态资源加密、Linux 服务注册、Token 签名密钥生成和 AI DevKit 管理。日常使用不需要记忆脚本参数。
 
+本页用于已有应用的交付操作。新建项目还没有 `index.php` 时，先按[项目初始化](md/project-init.md)安装并生成入口；旧包切换见[迁移步骤](md/migration.md)。
+
 ```shell
 php index.php interact
 ```
@@ -43,7 +45,8 @@ NO_COLOR=1 php index.php interact
 | --- | --- | --- |
 | 目标操作系统 | `auto` | 自动识别，也可选择 Linux、macOS、Windows |
 | 目标架构 | `auto` | 自动识别，也可选择 `x86_64`、`aarch64` |
-| PHP 版本 | `8.5` | 固定使用 PHP 8.5，直接显示，不再询问版本 |
+| PHP 版本 | `8.5` | 当前已发布的 Micro 系列，直接显示；实际补丁版本需不低于 8.5.12 |
+| 打包方式 | 完整 | 可切换按需打包，选择 PDF、拼音、Excel、验证码、模板引擎、邮件和二维码；确认后保存到 `config/build.php` |
 | 额外排除路径 | 空 | 在默认排除规则之外继续排除文件或目录，多个路径用英文逗号分隔 |
 | 源码加密 | 否 | 启用后使用构建机平台对应的 `rcmakerbeast` |
 | 包内静态资源加密 | 是 | 找到静态目录时询问，与 PHP 源码加密互不依赖，仅处理私有构建副本 |
@@ -59,6 +62,8 @@ NO_COLOR=1 php index.php interact
 | Windows | `build/rcmaker.exe` |
 
 框架会自动处理 `phar.readonly=0`，不需要修改系统 `php.ini`。构建过程会校验平台、架构、Phar 入口和下载 ZIP 的内部文件名。
+
+首次默认完整打包；再次构建沿用 `config/build.php` 的选择。按需打包会自动保留所选组件的共享依赖，不自动猜测业务用途，也不删除额外安装的 Composer 依赖。详见[按需打包与体积精简](md/build-components.md)。
 
 源码可以保持明文，直接构建加密静态资源的二进制；也可以沿用菜单 `6`，先单独加密目录。构建会认证已有密文并在副本中重新加密，不改原资源和原配置。包内专用 `config/static_assets_build.php` 保存本次配置与密钥绑定，仅在 PHAR 中生效；不要手工放回源码项目。路径、端口和预加载设置仍沿用原配置。PHP 文件不作为静态资源加密，原有 PHP 入口和 `enable_static_php` 行为保留；需要保护 PHP 使用独立的“源码加密”选项。
 
@@ -92,6 +97,8 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 - 包管理和开发清单：`composer.json`、`composer.lock`、`package.json`、各类前端 lock 文件、PHPUnit/PHPStan/Psalm 配置、Docker Compose 文件等
 - 旧 Windows 入口与便捷脚本：`windows.php`、`windows.bat`
 - `vendor/` 中依赖包附带的测试、示例、基准和文档目录
+- 本框架的项目生成模板、`bin/rcmaker` 及其 Composer 代理、初始化与迁移工具
+- 构建、下载、加密、服务注册等源码 CLI 工具；运行所需的 Banner、Windows 进程管理、文件工具和 PHP 版本检查保留，不能整目录删除 `Cli/`
 - 客户配置与凭据：`.env`、`.env.*`、`auth.json`、`.npmrc`、`.netrc`、`.git-credentials` 等
 - 旧默认数据库：项目根的 `RCMAKER.db` 及 `-wal`、`-shm`、`-journal` 辅助文件，不删除原文件
 
@@ -103,7 +110,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 选择 `2` 后可以加密单个 PHP 文件或整个目录，并可继续下载运行时或生成单文件程序。
 
-只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具会直接使用当前主机对应的 `rcmakerbeast`；同时下载独立 PHP 或生成单文件程序时，会询问目标系统和架构，PHP 固定为 8.5。
+只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具直接使用当前主机对应的 `rcmakerbeast`；同时下载独立 PHP 或生成单文件程序时，会询问目标系统和架构，当前运行时仓库提供 8.5 系列。下载菜单与框架最低要求是两回事，框架本身不限定在 8.5.x。
 
 主要配置包括：
 
@@ -112,7 +119,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 | 输入路径 | 必填，相对于项目根目录，也支持绝对路径 |
 | 输出路径 | 必填，菜单会根据输入自动给出建议路径 |
 | 目标平台与架构 | 仅下载运行时或生成单文件程序时显示；默认自动识别 |
-| PHP 版本 | 仅下载运行时或生成单文件程序时显示，固定 `8.5` |
+| PHP 版本 | 仅下载运行时或生成单文件程序时显示，当前提供 `8.5` 系列 |
 | 排除路径 | 仅目录模式显示，可排除文件或目录 |
 | 覆盖目标 | 默认关闭，防止误覆盖已有文件 |
 | 下载独立 PHP | 可将匹配的 `php` 或 `php.exe` 放在输出旁 |

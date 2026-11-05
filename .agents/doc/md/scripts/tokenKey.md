@@ -3,7 +3,7 @@
 > [!WARNING]
 > 本页记录的是传统兼容脚本，随时可能删除。生成 Token 签名密钥请优先运行 `php index.php interact`，选择“生成证书 / Token 签名密钥”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
-`scripts/tokenKey.php` 暂时保留，用于兼容已有参数化流程。它可以生成 `RS256`、`RS384`、`RS512`、`ES256`、`ES384` 和 `EDDSA` 所需的私钥和公钥；以下内容仅作为备选方案说明。
+本页仅适用于旧项目仍保留 `scripts/tokenKey.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact` 生成签名密钥；以下为旧参数化流程的历史兼容说明。
 
 生成后的密钥会写入项目根目录下的 `ssl` 目录，文件名包含算法名称和随机后缀，方便同时为 `access_token` 和 `refresh_token` 生成不同密钥。
 

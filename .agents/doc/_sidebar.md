@@ -6,6 +6,8 @@
 
   - [5 分钟开始](md/quick-start.md)
   - [安装与启动](md/install.md)
+  - [项目初始化](md/project-init.md)
+  - [老项目迁移](md/migration.md)
   - [升级前先看](md/upgrade.md)
   - [简单示例](md/demo.md)
   - [目录结构](md/directory.md)
@@ -78,6 +80,7 @@
 - 项目交付
 
   - [交互式项目工具（推荐）](md/interact.md)
+  - [按需打包与体积精简](md/build-components.md)
   - [静态资源加密](md/static-encryption.md)
   - [传统二进制脚本（兼容）](md/scripts/buildBin.md)
   - [传统加密脚本（兼容）](md/scripts/encryptPhp.md)

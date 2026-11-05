@@ -1,6 +1,6 @@
 # 安装与启动
 
-新版 rcmaker 仅支持 PHP `8.5.x`。已经有 PHP 8.5 和 Composer，可以直接跳到“创建项目”；全新环境用下面的一条命令安装。旧项目升级前，请先核对第三方组件和扩展的兼容性。
+新版 rcmaker 要求 **PHP 8.5.12 或更高版本**，不限定在 8.5.x。已有符合要求的 PHP 和 Composer，可直接跳到“创建项目”；全新环境先安装运行环境。旧项目切换新包请按[迁移步骤](md/migration.md)操作，不要覆盖已有配置。
 
 ## 安装 PHP 与 Composer
 
@@ -60,26 +60,30 @@ composer --version
 Linux 和 macOS：
 
 ```shell
-composer create-project runchance/rcmaker
+mkdir rcmaker
 cd rcmaker
-cp .env.example .env
+composer require runchance/rcmaker-php
 php index.php start
 ```
 
 Windows：
 
 ```bat
-composer create-project runchance/rcmaker
+mkdir rcmaker
 cd rcmaker
-copy .env.example .env
+composer require runchance/rcmaker-php
 php index.php start
 ```
 
-浏览器访问 `http://127.0.0.1:8680/`。看到 `Hello rcmaker!` 后，可以继续完成 [5 分钟开始](md/quick-start.md) 中的第一个 JSON 接口。
+首次安装时，允许 Composer 加载本包插件，再确认生成项目文件。浏览器访问 `http://127.0.0.1:8680/`。看到 `Hello rcmaker!` 后，可以继续完成 [5 分钟开始](md/quick-start.md) 中的第一个 JSON 接口。
 
-`.env.example` 保持最小默认配置：内置 Medoo + SQLite、文件缓存和文件 Session，无需 MySQL、PostgreSQL、Redis 或可选 ORM。框架基础依赖由 `composer create-project` 安装，其他组件按需添加；构建后的独立程序无需另装 PHP 或 Composer。
+如果禁用了插件或跳过初始化，执行 `php vendor/bin/rcmaker init`，再运行 `composer dump-autoload` 和 `php index.php start`。生成规则及自动化安装见[项目初始化](md/project-init.md)。
 
-PHP 需启用 `pdo_sqlite`，官网运行时已包含。SQLite 使用程序外部的 `data/database/rcmaker.sqlite`，目录自动创建；已有 `RCMAKER.db` 或显式数据库路径继续保留。默认只监听本机、启动一个 APP 实例，正式部署时再调整监听地址、进程数和存储驱动。
+生成的 `.env` 保持最小配置，只列出调试开关、监听地址和进程数。`.env.example` 是完整环境配置参考，按应用、进程、数据库、缓存、Session、队列、JWT、验证码、邮件等分组；需要时只复制相应配置项。默认使用内置 Medoo + SQLite、文件缓存和文件 Session，不连接外部服务。框架基础依赖由 Composer 安装，其他组件按需添加。
+
+可选路径默认注释，避免空路径覆盖 `public_path()`、`runtime_path()` 的源码 / PHAR 缺省值。Banner、路由、中间件、应用与进程绑定等代码级配置在示例末尾注明维护文件，不冒充 `.env` 开关。完整清单可查看项目中的 `.env.example`。
+
+PHP 需启用 `pdo_sqlite`，官网运行时已包含。新项目 SQLite 使用程序外部的 `data/database/rcmaker.sqlite`，目录自动创建；老项目迁移保留原配置和数据库，不自动移动。默认只监听本机、启动一个 APP 实例，正式部署时再调整监听地址、进程数和存储驱动。
 
 ## 只安装 Composer
 
@@ -103,21 +107,17 @@ php .\composer --version
 
 ## 启动已有项目
 
-项目源码已经存在时，只在缺少 `.env` 时复制示例，不覆盖已有数据库和业务配置：
+项目源码已经存在时，保留原有 `.env`、数据库和业务配置，直接启动：
 
 ```shell
-test -f .env || cp .env.example .env
 php index.php start
 ```
 
-Windows 使用：
+Windows 也使用同一条命令。缺少 `.env` 时，未配置项仍使用框架 PHP 配置的默认值；如需补齐最小 `.env` 与其他缺少的模板，先用 `php vendor/bin/rcmaker init --dry-run` 预览，再确认初始化。不要直接把完整 `.env.example` 覆盖到项目配置。
 
-```bat
-if not exist .env copy .env.example .env
-php index.php start
-```
+Windows 新建项目时会生成 `windows.bat`，可双击启动；它只是 `php index.php start` 的便捷包装，不依赖 `windows.php`。优先使用项目旁的 `php.exe`，没有时使用系统 `PATH` 中的 `php`，不依赖 PowerShell 别名。
 
-`windows.bat` 仍可作为双击启动的便捷包装，但它内部同样执行 `php index.php start`。`windows.php` 已废弃，只用于旧命令兼容，不再承载框架启动逻辑。
+已有项目缺少此文件时，可先运行 `php vendor/bin/rcmaker init --dry-run` 查看待补文件，再确认初始化；已有 `windows.bat` 不会覆盖。Linux / macOS 初始化不生成该文件。独立 `.exe` 自身支持双击启动，不需要再附带 BAT。
 
 ## 手动安装 PHP 与 Composer
 
@@ -199,7 +199,7 @@ irm https://rcmaker.runchance.com/download/composer -OutFile composer
 .\php\php.exe .\composer --version
 ```
 
-手动安装方式下，使用 `.\php\php.exe .\composer create-project runchance/rcmaker` 创建项目。如果希望直接使用全局 `php` 和 `composer` 命令，请使用前面的一键安装方式。
+手动安装方式下，先创建并进入项目目录，再用所下载 PHP 与 Composer 的实际绝对路径执行 `composer require runchance/rcmaker-php`，随后用同一 PHP 执行 `index.php start`。不要假设下载目录和新项目是同一个目录。需要全局 `php`、`composer` 命令时，使用前面的一键安装方式。
 
 </details>
 
@@ -256,9 +256,11 @@ php -r "echo extension_loaded('gd') ? json_encode(gd_info(), JSON_PRETTY_PRINT) 
 
 数据库、Redis 等扩展也按实际业务检查；SQLite/File 开发环境可用，不代表 MySQL/PostgreSQL/Redis 正式环境的客户端会自动安装。更换 CLI 的扩展不会改变已有 `.bin` / `.exe`，交付前应使用目标 Micro 重新构建并实际执行验证。
 
-## 更新 PHP 8.5
+## 更新 PHP
 
-新版仅支持 PHP `8.5.x`，不再支持降级到 8.1～8.4。更新前先停止正在运行的 rcmaker 服务，再执行安装脚本；脚本会获取下载站当前提供的 PHP 8.5 补丁版本，覆盖安装目录中的 PHP，并保留相同的命令位置。
+框架最低要求 PHP **8.5.12**，不限制更高版本。官网安装脚本当前提供 PHP 8.5 系列，构建工具的版本菜单也只列出已发布的 Micro 包，这与框架的最低版本要求不同。使用其他更高版本的系统 PHP 时，还应核对业务扩展及可选依赖。
+
+更新前先停止使用该 PHP 的服务，再执行安装脚本；脚本获取下载站当前提供的 PHP 8.5 补丁版本，保留相同命令位置，并检查下载的实际版本不低于 8.5.12。
 
 Linux / macOS：
 

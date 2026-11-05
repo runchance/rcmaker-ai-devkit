@@ -1,8 +1,8 @@
 # Delivery And Source Protection
 
-This repository and its `.agents/doc/` directory describe the current rcmaker V3 line. Do not introduce configuration or APIs from older releases.
+This DevKit and `.agents/doc/` target the unified `runchance/rcmaker-php` package. Do not scaffold the retired split shell/framework layout. Existing projects use the explicit migration guide rather than a blind dependency replacement.
 
-The current release targets PHP 8.5.x only, including CLI/FPM and packaged binaries. Use official stable third-party releases, never development branches or prereleases. Verify the installed framework requirements before migrating an older application; do not silently raise its runtime requirements.
+The minimum is PHP 8.5.12, including CLI/FPM and packaged binaries; there is no 8.5.x upper bound. The artifact server currently offers the 8.5 series, which is a download choice, not the framework version constraint. Use stable third-party releases, never development branches or prereleases. Verify the installed requirements before migration; do not silently raise an existing project's runtime requirements.
 
 ## Distinguish The Artifacts
 
@@ -28,17 +28,7 @@ php index.php interact
 
 The interactive implementation lives under `RC\Cli` and directly performs artifact download, binary construction, source protection, systemd management, and token-key generation. It must not include, require, spawn, or otherwise depend on `scripts/*.php`. Treat `interact` as the maintained default for local delivery work and user-facing instructions. Every platform uses `index.php`; on Windows, `RC\Cli\WindowsRuntime` owns supervision and child startup inside the framework package. Never add runtime logic to the deprecated project-root `windows.php`.
 
-Do not recommend `scripts/*.php` for new projects or new automation. Those files are compatibility fallbacks and may be removed at any time. Only when the user explicitly needs an existing unattended workflow that has not migrated may you document the legacy command, clearly labeled as temporary fallback behavior:
-
-```bash
-php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5 --platform=auto --arch=auto
-```
-
-Build with source protection when required:
-
-```bash
-php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5 --platform=auto --arch=auto --encrypt
-```
+New projects do not generate `scripts/*.php`. Do not recommend those legacy entries or assume they exist. Read the legacy script documents only for an explicitly requested existing workflow; never add new script dependencies to the unified package.
 
 Encryption executes the protection tool for the build host; its protected PHP payload is platform-independent. The Micro SFX still follows the selected target platform and architecture, so protected binaries may be cross-built. For current behavior, inspect `RC\Cli\Interactive` and its command classes. Inspect `scripts/` only for an explicitly requested legacy fallback; do not use those files as the source of truth for the framework-native workflow.
 
@@ -46,7 +36,11 @@ The expected deliverable is `build/rcmaker.bin` on Linux/macOS and `build/rcmake
 
 The binary builder excludes known non-runtime inputs by default: Markdown/reStructuredText/source maps; AI, IDE and VCS directories; root build, data, runtime, scripts, tests, tools, coverage, Node modules and official-site sources; Composer/npm manifests and development-tool configuration; and dependency tests, examples, benchmarks and docs under `vendor/`. User-supplied exclusions are additional to this policy.
 
-Do not broaden the default policy to all JSON, YAML, XML, certificates, templates or `public/` assets because applications may load them at runtime. `.env` is retained by default for compatibility; exclude it explicitly when deployment provides it beside the executable.
+Do not broaden the default policy to all JSON, YAML, XML, certificates, templates or `public/` assets because applications may load them at runtime. `.env` and `.env.*` are excluded by default, not embedded. Put only necessary deployment overrides beside the executable; do not copy the full `.env.example` or real development credentials automatically.
+
+Full component packaging is the default. Interact can select PDF, Pinyin, Excel, captcha, template engines, mail and QR/barcode, then save choices in `config/build.php`. Shared dependencies are retained automatically; additional Composer packages are not inferred unused or removed. AutoForm Excel export still needs the Excel component. Do not omit a component solely because a source scan misses its indirect callers.
+
+All builds omit source-only framework entry points, project templates, initialization/migration and build/download tools. Never exclude the whole `Cli/` directory: Banner, Windows process management and Filesystem are runtime dependencies, as is `Project/Platform.php`. Packaged interact explicitly refuses source-only operations. See `.agents/doc/md/build-components.md` for settings and failure behavior.
 
 ## Packaged Runtime Behavior
 

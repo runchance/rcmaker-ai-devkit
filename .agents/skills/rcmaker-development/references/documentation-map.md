@@ -1,6 +1,6 @@
 # AI 本地文档导航
 
-当前 AI DevKit 已经把完整 V3 文档放在 `./.agents/doc/`，供 AI 开发成员直接读取。安装到 rcmaker 项目后，遇到不熟悉的能力时，从本页选择 `.agents/doc/md/` 下的原文，再与当前项目源码核对；不要先访问官网，也不要根据其他版本或其他 PHP 框架推测 API。
+当前 AI DevKit 已把 `runchance/rcmaker-php` 的本地文档放在 `./.agents/doc/`，供 AI 开发成员直接读取。安装后从本页选择对应原文，再与当前项目源码核对；不要先访问官网，也不要根据旧分离包或其他 PHP 框架推测 API。
 
 `.agents/doc/` 是随 AI DevKit 发布的本地文档快照，独立包不依赖也不假设目标项目存在 `official/doc/`。上游框架文档发生变化时，在 AI DevKit 中刷新对应快照，并检查本导航、Skill 引用与文档内容一致。
 
@@ -9,6 +9,8 @@
 | 文档 | 何时读取 |
 | --- | --- |
 | `.agents/doc/md/install.md` | Linux、macOS、Windows 安装与启动 |
+| `.agents/doc/md/project-init.md` | Composer 安装、首次生成项目、最小 .env、保留已有文件 |
+| `.agents/doc/md/migration.md` | 旧分离包切换新包、预览、备份与回退 |
 | `.agents/doc/md/download.md` | 独立 PHP、Micro SFX、源码保护工具的版本与平台矩阵 |
 | `.agents/doc/md/directory.md` | 目录职责和项目结构 |
 | `.agents/doc/md/demo.md` | 最小控制器、JSON/XML/JSONP/视图示例 |
@@ -63,7 +65,7 @@
 | `.agents/doc/md/module/cache.md` | Cache、TTL、remember、标签 |
 | `.agents/doc/md/module/paginator.md` | HTML/JSON 分页和 SDB 联动 |
 | `.agents/doc/md/module/token.md` | Token、刷新、guard、证书和单设备登录 |
-| `.agents/doc/md/module/captcha.md` | 图形验证码、存储和校验 |
+| `.agents/doc/md/module/captcha.md` | 图形/离线滑块验证码、挑战验证、一次性凭据和资源 |
 | `.agents/doc/md/module/sms.md` | 短信验证码、scene、有效期和服务商 |
 | `.agents/doc/md/module/throttler.md` | 缓存令牌桶限流和 key 设计 |
 | `.agents/doc/md/module/curl.md` | 单请求、并发、JSON、下载和回调 |
@@ -97,6 +99,7 @@
 | 文档 | 何时读取 |
 | --- | --- |
 | `.agents/doc/md/interact.md` | 必须优先读取；框架原生构建、加密、systemd 服务和签名密钥操作 |
+| `.agents/doc/md/build-components.md` | 完整 / 按需打包、config/build.php、共享依赖与源码工具排除 |
 | `.agents/doc/md/scripts/buildBin.md` | 仅维护随时可能删除的传统二进制兼容脚本时读取 |
 | `.agents/doc/md/scripts/encryptPhp.md` | 仅维护随时可能删除的传统加密兼容脚本时读取 |
 | `.agents/doc/md/scripts/systemd.md` | 仅维护随时可能删除的传统 systemd 兼容脚本时读取 |

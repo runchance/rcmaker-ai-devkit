@@ -1,6 +1,13 @@
 # 框架内部机制
 
-排查生命周期问题、框架缺陷或做性能优化时必须阅读本文件，并以当前安装源码为行为依据。普通项目任务只能读取 `vendor/runchance/rcmaker-framework`；开发人员明确声明当前任务属于框架维护并授权该包时，框架开发者可以直接修改，同时必须补齐测试和文档。不要把这里的实现细节当成永远不变的公共 API。
+排查生命周期问题、框架缺陷或做性能优化时必须阅读本文件，并以当前安装源码为行为依据。普通项目任务只能读取 `vendor/runchance/rcmaker-php`；开发人员明确声明当前任务属于框架维护并授权该包时，框架开发者可以直接修改，同时必须补齐测试和文档。不要把这里的实现细节当成永远不变的公共 API。
+
+## 包与启动边界
+
+- Composer 插件及初始化/迁移工具在 `src/Project/`，模板在 `resources/project/`，独立命令为 `php vendor/bin/rcmaker init` / `migrate`，不是业务入口。
+- Composer 的 `autoload.files` 加载 `src/Start.php`，仅在已定义 `ROOT_PATH` 时加载 `src/Runtime.php`，避免安装插件时启动应用。新入口也显式 `require_once Runtime.php`，兼容先加载 Composer 的工具。
+- `src/Runtime.php` 定义助手、路径及最低 PHP 检查后进入 `Rcmaker::start()`。修改时不能让 Composer install/update/dump 启动应用或连接业务数据库。
+- `.env` 来自最小模板，`.env.example` 是完整参考；初始化仅补缺失文件，不读取或覆盖已有 `.env`，不能当配置升级器使用。
 
 ## 请求执行链
 
@@ -27,7 +34,7 @@ CLI APP 的主链路可以概括为：
 - `src/Response.php` 与 `src/Http/Workerman/Response.php`：响应发送和响应对象。
 - `src/Middleware.php`、`src/Route.php`、`src/Config.php`：中间件、路由和配置。
 
-以上源码路径均相对于 `vendor/runchance/rcmaker-framework/src/`。
+以上 `src/...` 路径均相对于 `vendor/runchance/rcmaker-php/` 包根目录。
 
 ## APP 进程配置继承
 
@@ -158,5 +165,5 @@ CLI 访问日志开启时框架会自动合并内部 `RCmaker_logger` 进程，�
 2. 修改公共生命周期前搜索 Workerman、Swoole、FPM 和 Windows 四条路径。
 3. 保持公共 API 兼容，避免只修当前引擎。
 4. 增加针对请求隔离、APP 归属、静态预热或回收逻辑的测试。
-5. 运行 `tests/WorkerAppProcessTest.php` 及受影响的真实引擎冒烟测试。
+5. 在框架仓库已有 PHP 测试基础上增加针对性回归；项目测试放 `data/tests/`。先确认测试文件真实存在，再运行受影响引擎的启动、请求和停止用例，不引用旧项目专属的根级 `tests/` 路径。
 6. 不用压测结果代替正确性测试。

@@ -7,7 +7,7 @@ Read this reference when working in the RCMaker project or a Pear Admin project 
 For a new RCMaker management console, keep the static frontend outside the main APP process group:
 
 ```php
-// config/app.php
+// Inside config/app.php's 'app' array, not at the returned file root.
 'admin_console' => [
     'domains' => ['admin.example.com'],
     'bind_process' => 'RC_ADMIN_STATIC',
