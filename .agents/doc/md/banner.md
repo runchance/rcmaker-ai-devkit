@@ -4,11 +4,13 @@ RCMaker 在 CLI 启动时可以显示框架版本、PHP/JIT、运行引擎、操
 
 项目可以通过 `config/banner.php` 替换默认内容，加入产品名称、版本和多行颜色，同时自行决定是否显示进程列表。
 
+在 Windows 中，框架还会覆盖 Workerman 默认的窗口标题。默认标题是 `RCMAKER: master process`，可以使用同一份配置改成产品名称。
+
 ## 显示规则
 
 | 配置 | 结果 |
 | --- | --- |
-| `config/app.php` 中 `cli_banner=false` | RCMaker 不接管启动 Banner；底层运行引擎仍可能输出自身启动信息。 |
+| `config/app.php` 中 `cli_banner=false` | RCMaker 不接管启动 Banner 和 Windows 窗口标题；底层运行引擎仍可能输出自身启动信息。 |
 | `config/app.php` 中 `cli_banner=true`，Banner 配置为空 | 使用内置的 Workerman 5.x 风格 RCMaker Banner。 |
 | `config/app.php` 中 `cli_banner=true`，配置了 `banner.lines` | 完全使用项目自定义 Banner。 |
 
@@ -29,7 +31,8 @@ RCMaker 在 CLI 启动时可以显示框架版本、PHP/JIT、运行引擎、操
 <?php
 
 return [
-    'app' => [
+	'window_title' => '{app.name} / {app.version}',
+	'app' => [
         'name' => '智慧馆藏平台',
         'version' => '1.2.0',
     ],
@@ -64,6 +67,8 @@ return [
     ],
 ];
 ```
+
+`window_title` 支持本页列出的 Banner 变量。设置为 `false` 时不接管窗口标题，保留运行引擎的默认标题；该配置只影响 Windows 控制台，不改变 Linux/macOS 的进程名称。
 
 删除下面这个块，Banner 就不会显示进程列表：
 
@@ -136,7 +141,7 @@ return [
 | `user` | 当前运行用户或进程配置用户。 |
 | `name` | Worker 或进程组名称。 |
 | `listen` | 监听地址；没有监听端口时为 `none`。 |
-| `processes` | 当前平台实际使用的进程数量；Windows 下 Workerman 单进程组显示为 `1`。 |
+| `processes` | 当前平台配置的进程数量；Windows 按各组的 `windows_count` 显示，未设置时为 `1`。 |
 | `status` | 启动表中的状态。 |
 
 可以在全局 `workers` 配置中设置列名、宽度和状态颜色：

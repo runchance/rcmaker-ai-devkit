@@ -80,6 +80,8 @@
 | --- | --- |
 | `.agents/doc/md/process.md` | 普通自定义进程、APP 进程和配置参数 |
 | `.agents/doc/md/app-process.md` | 应用绑定、独立端口/资源、静态应用和反向代理 |
+| `.agents/doc/md/windows.md` | Windows 专用副本数、共享监听、组重载与旧配置兼容 |
+| `.agents/doc/md/static-encryption.md` | 复用静态资源加密、密钥配置、预加载与交付限制 |
 | `.agents/doc/md/queue.md` | 投递、消费者、重试、多连接和消费进程 |
 | `.agents/doc/md/process/http.md` | 普通 HTTP 自定义进程 |
 | `.agents/doc/md/process/tcp.md` | TCP 进程 |

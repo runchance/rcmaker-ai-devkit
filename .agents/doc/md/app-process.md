@@ -327,6 +327,7 @@ APP 进程组默认继承当前运行引擎的主配置：Workerman 继承 `conf
 | `type` | 必须是 `app`，不需要设置 `handler`。 |
 | `listen` | 独立 HTTP 或 HTTPS 监听地址。 |
 | `count` | 该进程组的 Worker 数量。 |
+| `windows_count` | Windows 专用 Worker 数量，默认 1，每组单独设置；Linux 仍只使用 `count`。 |
 | `default_app` | 该组的默认应用，必须绑定到当前进程组。 |
 | `max_request` | 单个 Worker 达到请求数后执行回收。 |
 | `memory_limit` | 当前 Worker 的 PHP 内存限制。 |
@@ -360,7 +361,7 @@ APP 进程组默认继承当前运行引擎的主配置：Workerman 继承 `conf
 | Windows 主 APP | 只预热未设置 `bind_process` 的应用。 |
 | Windows 自定义 APP | 只预热绑定到当前进程组的应用。 |
 
-Windows 没有 fork，同一个静态应用如果由多个独立进程组处理，每个进程组仍然需要自己的缓存。更多配置参考 [静态目录 / 应用](md/static-directory.md)。
+Windows 没有 fork，同组设置多个 `windows_count` 副本时，每个副本都要独立预热、占用缓存内存，不共享 PHP 数组。更多配置参考 [静态目录 / 应用](md/static-directory.md)。加密资源会在预热时解密，见[静态资源加密](md/static-encryption.md)。
 
 ### 运行引擎限制
 
@@ -371,7 +372,7 @@ Windows 没有 fork，同一个静态应用如果由多个独立进程组处理�
 | Swoole 非协程模式 | 不支持独立 APP 进程组，框架会拒绝启动。 |
 | PHP-FPM / PHP-MOD | 不启动 `config/process.php`，绑定到自定义进程组的应用不会由 FPM 主请求入口处理。 |
 
-Windows 可以用于开发测试；需要多进程和稳定资源治理时，生产环境建议使用 Linux。
+Windows 可通过 `windows_count` 显式启用多进程，旧配置仍保持每组一个副本；见[Windows 多进程](md/windows.md)。稳定资源治理和正式部署仍优先使用 Linux。
 
 > [!IMPORTANT]
 > Windows 单进程运行通过，只能说明本地开发流程可用，不能替代 Linux 多进程验证。不要用静态属性、全局数组、单例字段或本地临时文件保存需要跨请求、跨 Worker 共享的状态；这类状态应交给框架 Cache、Redis、Session 或数据库组件。进程数、端口、驱动和连接信息应通过 `.env` 与配置文件切换，不要写进业务代码。上线前请在 Linux 的实际进程组和进程数下验证并发、状态共享与重启行为。
@@ -386,8 +387,8 @@ Windows 可以用于开发测试；需要多进程和稳定资源治理时，生
 | 使用域名访问返回 404 | 检查 `domains` 和请求的 `Host`，反向代理必须传递原始 Host。 |
 | 根路径静态应用返回 404 | 检查 `document_root/index_default` 文件是否真实存在。 |
 | 相同端口始终进入主 APP | 不要使用 `reusePort` 在不同 APP 进程组之间做域名分流，改用不同内部端口。 |
-| 修改进程配置后没有新进程 | 停止后重新启动；普通 reload 不负责新增或删除进程组。 |
-| Windows 出现多次静态预热 | 确认使用的是按进程组预热的新版本；多个进程组确实绑定同一静态应用时仍会分别缓存。 |
+| 修改进程配置后没有新进程 | Linux 停止后重新启动；Windows 完整 reload 可重建计划，指定组 reload 不改变组定义。 |
+| Windows 出现多次静态预热 | 每个绑定组副本都需要自己的缓存；windows_count 大于 1 时是正常现象。 |
 | `default_app` 启动报错 | 确认默认应用的 `bind_process` 指向当前进程组。 |
 
 ### 配置检查清单

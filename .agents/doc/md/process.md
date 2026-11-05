@@ -56,6 +56,7 @@ $processOptions = [
 | --- | --- |
 | handler / listen | 处理类 / 协议地址；无 listen 表示任务进程 |
 | count | Linux 的该组子进程数，不是连接数 |
+| windows_count | Windows 专用副本数，未设置时为 1；每组独立设置，监听组多副本需要 sockets |
 | user / group | Linux 运行身份，注意文件和低端口权限 |
 | reloadable | Workerman 子进程是否因 reload 重启；false 仍可收到 onWorkerReload |
 | reusePort | 内核连接分配，不按域名路由，不保证 Windows 端口复用 |
@@ -101,7 +102,7 @@ return [
 
 本次补齐 Workerman 5 的重载、握手完成、WebSocket Close/Ping/Pong 绑定。已有公开回调签名不变；真实原生回调若不可调用，在启动时明确拒绝，避免监听已启动后才报错。旧混合运行时的非原生兼容方法不因此变成 Workerman 事件。静态主进程钩子不是每个 handler 的实例回调，不把 Swoole 专有事件硬套到 Workerman。
 
-新增、删除进程，或改变端口、count、启动定义后完整停止再启动；普通 reload 不会重建主进程配置。Linux reload 通常影响所有可重载组，不是按应用选择性重启。Windows 由框架监督器运行开发进程，不能把 count 直接理解为与 Linux fork 等效。
+Linux 新增、删除进程，或改变端口、count、启动定义后完整停止再启动；普通 reload 不会重建主进程配置，通常影响所有可重载组，不是按应用选择性重启。Windows 使用单独的 `windows_count`，支持项目级 `reload` 重读计划和 `reload 组名` 替换指定组，详见[Windows 多进程](md/windows.md)。Linux 原生 fork 逻辑不变。
 
 ```shell
 php index.php start

@@ -1,6 +1,6 @@
 # 交互式项目工具
 
-rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进制构建、PHP 加密、Linux 服务注册、Token 签名密钥生成和 AI DevKit 管理。日常使用不需要记忆脚本参数。
+rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进制构建、PHP 与静态资源加密、Linux 服务注册、Token 签名密钥生成和 AI DevKit 管理。日常使用不需要记忆脚本参数。
 
 ```shell
 php index.php interact
@@ -17,12 +17,15 @@ php index.php interact
 1. 构建二进制可执行文件
 2. 加密 PHP 文件或目录
 3. 注册或移除 Linux systemd 服务
-4. 生成证书 / Token 签名密钥
+4. 生成 Token 签名密钥对
 5. 安装或更新 rcmaker AI DevKit
 6. 退出
+7. 加密静态应用资源
 ```
 
 输入编号并按 Enter 进入对应功能。提示中方括号内是默认值，直接按 Enter 即可采用。
+
+选择 `7` 可为静态应用的 HTML、JS、CSS、图片等资源加密，可选全部文件或指定后缀，访问与预加载时由框架透明解密。操作前请备份原始资源并停止应用；详细配置和保护边界见[静态资源加密](md/static-encryption.md)。保留 `6` 作为退出编号，兼容已有交互流程。
 
 rcmaker 会在终端支持 ANSI 时自动启用颜色；输出重定向到文件时会自动关闭颜色。也可以显式控制：
 

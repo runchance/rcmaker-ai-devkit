@@ -111,9 +111,11 @@ Preload only bounded, frequently requested assets. Large or mutable files may co
 
 ## Develop On Windows, Run On Linux
 
-Use `php index.php start` on every platform. On Windows, the framework-owned `RC\Cli\WindowsRuntime` supervises one child for the main APP and each configured process group; do not call or add logic to the deprecated project-root `windows.php`.
+Use `php index.php start` on every platform. On Windows, the framework supervisor defaults to one child per group for compatibility; explicit `windows_count` enables native shared-listener replicas. It is independent of Linux `count` and must be set per group. Do not add a proxy, emulate fork, modify vendor, or revive `windows.php`. See `.agents/doc/md/windows.md` for sockets requirements and project-local status/stop/reload commands.
 
 Treat Windows as a development profile when it cannot run the production process topology. A successful Windows single-process run does not validate Linux multi-worker state sharing, locking, transactions, restart behavior or concurrency.
+
+For static asset protection, reuse `interact` option 7 / framework `RC\Cli\EncryptStatic` and `RC\StaticFile\Cipher`, never invent another cipher or HTTP decryptor. Read `.agents/doc/md/static-encryption.md`; enable preload on the dedicated static APP group, preserve keys, and explain that browsers still receive plaintext. Windows replicas each keep their own preloaded plaintext; Linux inherits a pre-fork snapshot. Do not run in-place encryption against a live application.
 
 - Keep request handlers stateless. Never depend on a static property, global array, singleton field or local temporary file being visible to another worker.
 - Store shared state through configured rcmaker Cache, Redis, Session or database components.

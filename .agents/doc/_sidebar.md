@@ -65,6 +65,7 @@
   - [混合模式](md/mix.md)
   - [HTTPS / SSL](md/ssl.md)
   - [应用进程组](md/app-process.md)
+  - [Windows 多进程](md/windows.md)
   - [静态目录与预热](md/static-directory.md)
   - [自定义进程](md/process.md)
     - [定时任务](md/process/crontab.md)
@@ -77,6 +78,7 @@
 - 项目交付
 
   - [交互式项目工具（推荐）](md/interact.md)
+  - [静态资源加密](md/static-encryption.md)
   - [传统二进制脚本（兼容）](md/scripts/buildBin.md)
   - [传统加密脚本（兼容）](md/scripts/encryptPhp.md)
   - [传统服务脚本（兼容）](md/scripts/systemd.md)
