@@ -1,10 +1,10 @@
 # rcmaker AI DevKit
 
-**让 AI 会用 rcmaker，而不是把 rcmaker 当成普通 PHP 项目。**
+**rcmaker 的开发规范、组件索引和本地操作手册。**
 
 [中文](#中文说明) · [English](#english)
 
-rcmaker AI DevKit 是面向 [RCMAKER PHP](https://github.com/runchance/rcmaker-php) 统一框架包的 AI 开发工具包，包含项目规则、技能库、多模型入口和本地框架文档。它帮助 AI 在开发前识别框架已有能力，按照框架目录、组件、多应用和进程模型完成项目，减少重复实现、错误用法和后期返工。
+rcmaker AI DevKit 面向 [RCMAKER PHP](https://github.com/runchance/rcmaker-php) 统一框架包，提供可随项目安装的开发规则、专项 Skill 和本地手册。它让开发工具直接查阅当前框架能力、遵循应用与进程边界，避免重复实现已有组件。前端技术不做固定选择，已有项目优先沿用自己的界面体系。
 
 它只参与开发，不影响项目运行，也不会进入 rcmaker 默认的二进制交付产物。
 
@@ -35,7 +35,8 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 | --- | --- |
 | `AGENTS.md` | 通用项目级 AI 开发入口 |
 | `.agents/skills/rcmaker-development/` | rcmaker 开发、调试、优化和交付 Skill |
-| `.agents/skills/pear-admin-product-ui/` | 未指定前端框架时的管理控制台 Skill |
+| `.agents/skills/frontend-development/` | 技术中立的界面开发、交互规范和静态交付 |
+| `.agents/skills/pear-admin-product-ui/` | 已有 Pear Admin/Layui 项目或明确选用时的专项 Skill |
 | `.agents/doc/` | 当前 rcmaker-php 本地文档快照 |
 | `.agents/rcmaker-ai-devkit.json` | AI DevKit 版本、发布标签和兼容版本信息 |
 | `CLAUDE.md` | Claude Code 项目入口 |
@@ -86,6 +87,20 @@ git push origin v1.0.0
 ```
 
 工作流按允许列表打包，不会把仓库根目录 `README.md` 或发布工作流放入安装包。
+
+发布前会检查本地手册的 Markdown 链接。维护 DevKit 时可先运行：
+
+```shell
+php .agents/skills/rcmaker-development/scripts/verify-documentation.php .agents/doc
+```
+
+同时维护框架本地官网副本和 DevKit 文档快照时，从 `rcmaker-php` 工作目录执行：
+
+```shell
+php agent/.agents/skills/rcmaker-development/scripts/verify-documentation.php official/doc agent/.agents/doc
+```
+
+这会对照两套 Markdown、SVG、CSS 与页面文件的 SHA-256；正常的文档更新必须同时同步到两处。校验器只读文件，不会覆盖项目文档。
 
 发布工作流会把标签版本写入 `.agents/rcmaker-ai-devkit.json`。例如推送 `v1.0.0` 后，安装包中的 `version` 为 `1.0.0`；rcmaker `interact` 可读取该文件显示当前已安装的 AI DevKit 版本。源码仓库中的 `0.0.0-dev` 只表示尚未打包的开发版本。
 
@@ -158,7 +173,8 @@ The package is used during development only. It does not affect application runt
 | --- | --- |
 | AGENTS-aware coding agents | `AGENTS.md` |
 | rcmaker development Skill | `.agents/skills/rcmaker-development/` |
-| Pear Admin console Skill | `.agents/skills/pear-admin-product-ui/` |
+| Frontend development Skill | `.agents/skills/frontend-development/` |
+| Optional Pear Admin Skill | `.agents/skills/pear-admin-product-ui/` |
 | Current rcmaker-php documentation | `.agents/doc/` |
 | Installed AI DevKit version manifest | `.agents/rcmaker-ai-devkit.json` |
 | Claude Code | `CLAUDE.md` |

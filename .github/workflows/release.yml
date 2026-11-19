@@ -17,6 +17,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      - name: Verify bundled documentation
+        shell: bash
+        run: |
+          php -l .agents/skills/rcmaker-development/scripts/verify-documentation.php
+          php .agents/skills/rcmaker-development/scripts/verify-documentation.php .agents/doc
+
       - name: Build installable ZIP
         shell: bash
         run: |

@@ -1,6 +1,6 @@
 # 传统 Linux 服务脚本（备选）
 
-> [!WARNING]
+> **警告：**
 > 本页记录的是传统兼容脚本，随时可能删除。注册或移除 Linux systemd 服务请优先运行 `sudo php index.php interact`，选择“注册或移除 Linux systemd 服务”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
 本页仅适用于旧项目仍保留 `scripts/systemd.php` 的情况。统一包不生成此脚本，新项目通过 `sudo php index.php interact` 管理服务；以下为旧自动化流程的历史兼容说明。

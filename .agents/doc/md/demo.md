@@ -68,7 +68,7 @@ class test
 
 完整地址以默认端口为例：`http://127.0.0.1:8680/test/json?name=rcmaker`。
 
-> [!TIP]
+> **提示：**
 > 返回 JSON 时直接使用 `$req->json()`。它会完成编码并设置响应头，不需要自己调用 `json_encode()`。
 
 ## 创建模板

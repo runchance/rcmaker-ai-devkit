@@ -872,7 +872,7 @@ class index{
 
 又或者想用 `thinkORM` 的 `union` 你可以这样写：
 
-> [!TIP]
+> **提示：**
 > 框架的默认 ThinkORM SQLite builder 已适配 UNION / UNION ALL，字符串与闭包分支都可以使用。SQL 字符串只来自可信代码，输入值必须绑定；查询失败要处理，不能把 `false` 当成功数据返回。显式配置自己的 builder 时，需自行保留相应适配。
 
 ```php

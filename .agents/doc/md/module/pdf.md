@@ -10,14 +10,14 @@ rcmaker 内置 PDF 组件，当前使用原版 TCPDF 7.0.21、tc-lib-pdf 8.83.0 
 
 保留旧公开参数名，也可以使用 PHP 命名参数，例如 `$pdf->Cell(w: 80, h: 10, txt: 'Report')`、`$pdf->Output(name: 'report.pdf', dest: 'I')`。兼容由 RC 适配层完成，第三方源码保持原样；直接 `new TCPDF()` 不经过这层适配。
 
-> [!IMPORTANT]
+> **重要：**
 > TCPDF 7 是新的兼容门面，不是原来的 6.x 引擎。旧内部类不能直接沿用；`ImageEps()` 的旧向量子集和 `setCompression(false)` 由 RC 适配层接管。自定义字体和复杂报表升级前应单独验证，不要同时加载另一份旧 TCPDF。
 
 旧静态字体可以继续使用 `$pdf->AddFont('invoicefont', '', public_path() . '/fonts/invoicefont.php')`，同目录的 `.z` / `.ctg.z` 必须保留。RC 只解析数据，不执行字体 PHP；函数、循环、include 等动态写法会拒绝。新字体建议导入原生 JSON 格式。
 
 需要按名称查找时，在启动代码、首次使用 PDF 前将 `K_PATH_FONTS` 定义为可信目录，例如 `public_path() . '/fonts/'`，再调用 `$pdf->AddFont('invoicefont')`。支持目录本身和一级子目录，PHAR 中相同；JSON 优先，损坏的 JSON 不会悄悄回退到 PHP。未配置自定义目录时，仍可用显式路径。Composer 库与自定义目录组合也能使用 RC 内置字体。
 
-> [!IMPORTANT]
+> **重要：**
 > 使用框架交互工具构建加密程序或独立加密时，可识别的旧静态字体会自动生成 `.php.rcfont.json` 配套数据，字体 PHP 仍被加密。元数据、字体 PHP、`.z` / `.ctg.z` 必须一起发布，默认打包会保留它们；不要手动排除。元数据缺失或与保护文件不匹配会报错，SHA-256 绑定不是数字签名。旧版已加密且没有配套数据的字体，需从原始明文重建。这里只支持静态生成格式，不是任意 PHP 字体脚本兼容。
 
 静态定义总大小限制为 8 MiB。较长的头部注释、空白，或快速检查时被截断的变量名不会导致漏打配套数据；普通业务类仍走快速跳过，不因此逐个完整解析。

@@ -101,5 +101,5 @@ public function index($req)
 - 使用数据库、Redis 和模型：[数据库配置](md/db/config.md)
 - 打包、加密或注册系统服务：[交互式项目工具](md/interact.md)
 
-> [!NOTE]
+> **说明：**
 > rcmaker 是常驻内存框架。开发过程中修改 PHP 文件后，如果未启用文件监控，请重启服务再验证结果。

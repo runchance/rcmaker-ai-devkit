@@ -1,204 +1,58 @@
-﻿# rcmaker
+# 框架概览
 
-**用 PHP 快速开发，像 Go 应用一样交付。**
+**rcmaker 是面向应用交付的 PHP 框架。** 日常使用 PHP 和 Composer 开发，部署时可选择 CLI 常驻服务或传统 PHP-FPM；需要交付给客户时，可将运行环境、代码和依赖封装为独立程序。框架不绑定前端模板。
 
-<https://rcmaker.runchance.com>
+![PHP 项目从开发、运行到独立交付的路径](../img/rcmaker-flow.svg)
 
-rcmaker 采用 Apache License 2.0，框架可以免费用于个人、团队和商业项目。源码在 [GitHub](https://github.com/runchance/rcmaker-php)，欢迎 Star。
+## 适合哪些项目
 
-rcmaker 是一个面向快速交付的 PHP 常驻内存应用框架。它保留了 PHP 与 Composer 生态成熟、开发高效的优势，同时提供多应用架构与应用级进程隔离能力：不同应用可以绑定不同的 APP 进程组，独立配置监听端口、进程数量、重启策略和资源配额。
-
-在交付阶段，rcmaker 可以将 PHP 运行环境、项目代码及依赖封装为支持代码保护的独立可执行程序。目标服务器无需单独搭建 PHP 环境，即可像部署 Go 应用一样直接运行，适合需要快速开发、便捷部署和源码保护的项目。
-
-| 核心能力 | 为项目带来的价值 |
+| 场景 | rcmaker 提供的能力 |
 | --- | --- |
-| PHP 与 Composer 生态 | 延续成熟的开发方式和组件生态，降低学习与迁移成本 |
-| CLI 常驻内存 | 减少框架重复初始化开销，适合高并发接口和长期运行服务 |
-| 多应用与 APP 进程组 | 按业务拆分端口、进程和资源，支持独立启停与重启 |
-| 独立可执行程序 | 将运行环境、代码和依赖一起交付，简化服务器部署 |
-| 代码保护 | 支持源码加密以及明文、加密代码混合部署 |
-| AI 开发 Skill | 通过 `interact` 一键安装 AI DevKit，提供框架规范、本地文档和 Agent 入口 |
+| API 与业务后台 | 控制器、路由、中间件、Request / Response |
+| 多应用系统 | APP 进程组分别配置监听、进程数与回收策略 |
+| 后台任务与长连接 | 自定义进程、Cron、队列、TCP 与 WebSocket |
+| 内网工具及商业软件 | PHP Micro + PHAR 独立交付、可选源码保护 |
+| 静态网站与管理界面 | 应用级静态目录、gzip、按需预加载 |
 
-## 快速入口
+框架统一运行入口与组件生命周期，不代替业务的权限、事务和数据模型。特殊场景仍可使用与当前 PHP 版本兼容的稳定 Composer 依赖。
 
-| 目标 | 文档 |
-| --- | --- |
-| 安装运行环境并启动项目 | [安装与启动](md/install.md) |
-| 下载独立 PHP CLI | [独立 PHP CLI 下载](md/download.md) |
-| 构建、加密、注册服务和生成签名密钥（推荐） | [交互式项目工具](md/interact.md) |
-| 了解项目目录和入口文件 | [目录结构](md/directory.md) |
-| 编写接口和页面控制器 | [控制器](md/controller.md) / [路由](md/route.md) |
-| 使用请求、响应、模板能力 | [请求对象](md/request.md) / [响应对象](md/response.md) / [视图与模板](md/view.md) |
-| 配置应用独立进程组 | [应用进程组](md/app-process.md) |
-| 传统参数脚本（兼容备选，随时可能删除） | [备选脚本说明](md/scripts/buildBin.md) |
+## 运行方式
 
-在项目根目录运行交互式工具，无需记忆脚本参数：
+### CLI 常驻运行
 
-```shell
-php index.php interact
-```
+CLI 服务在启动时加载配置、数据库支持类和中间件，之后持续处理请求。框架会清理每次请求的状态；业务中的静态变量、单例和延迟回调同样不能保留当前用户或 Request。
 
-> `interact` 是当前推荐且持续维护的操作入口。`scripts/*.php` 仅用于兼容旧流程或暂未迁移的自动化任务，随时可能删除，新项目不应依赖这些传统脚本。
+[请求处理](md/concepts/lifecycle.md) 介绍常驻服务、协程模式、PHP-FPM 和 Windows 多进程的行为。
 
-## 适合场景
+### FPM / PHP-MOD
 
-- 需要快速交付的业务系统
-- 需要打包为独立程序并简化服务器环境部署的项目
-- 需要源码加密、混合分发和商业化交付的项目
-- 需要多个应用按进程组隔离运行、独立管理资源的项目
-- 需要按应用、按域名、按目录绑定静态入口的项目
-- 需要自定义进程、RPC、定时任务和长驻服务的项目
-- 需要把常见基础能力直接收进框架，而不是每个项目重复封装
+已有 Nginx、Apache 或 FPM 环境时，仍可使用传统 Web 入口。FPM 不会自动启动 `config/process.php` 的后台服务；如果依赖定时器或消费者，应单独部署。
 
-## 核心优势
+### 独立 APP 组
 
-### 1. 快速交付与独立运行
+只有需要隔离端口、进程数、重启或资源预算时，才在 `config/process.php` 定义 `type => 'app'`，并通过 `config/app.php` 的 `bind_process` 绑定应用。否则使用主 APP。不同进程组不可依赖同一 IP:port 的 `reusePort` 按域名分流。
 
-- 延续 PHP 的开发效率和 Composer 生态，无需更换技术栈
-- 可将 PHP 运行环境、项目代码和依赖封装为独立可执行程序
-- 目标服务器无需单独安装和配置 PHP，降低部署与环境维护成本
-- 独立运行时和单文件程序覆盖 Linux、macOS 与 Windows，支持 x86_64，并在 Linux、macOS 支持 AArch64
+## 数据与组件
 
-### 2. 多应用与进程组隔离
+新项目默认使用 Medoo + SQLite、文件缓存和文件 Session，需要 PHP 启用 `pdo_sqlite`。可按部署情况切换 MySQL、PostgreSQL、Redis，而不是因运行在 Linux 就强制引入外部服务。
 
-- 一个项目可以承载多个动态应用或静态应用
-- 不指定 `bind_process` 时，应用由主 APP 进程组处理
-- 指定 `bind_process` 后，应用可以绑定到独立 APP 进程组
-- 每个进程组可以独立配置端口、进程数、重启策略和资源配额
-- 多个应用也可以共享同一个进程组，兼顾隔离能力与资源利用率
+常见能力包括 [Validator](md/module/validation.md)、[AutoForm](md/module/autoform.md)、[SDB](md/db/sdb.md)、[Token](md/module/token.md)、[Curl](md/module/curl.md)。先看 [API 契约速查](md/reference/api-contracts.md)，再按需阅读详细章节。
 
-### 3. CLI 常驻内存
+## 前端自由选型
 
-- 业务代码和框架能力常驻进程，减少每次请求的重复初始化开销
-- 支持高频接口、自定义进程、RPC、定时任务和队列消费
-- 同一套业务代码也可以运行在传统 PHP-FPM 环境中
+rcmaker 可以提供原生 HTML、模板页面，以及 Vue、React 或已有后台的编译产物。前端是否拥有独立 APP 组，由容量和交付边界决定，与 UI 库无关。参考 [前端接入与交付](md/guides/frontend-delivery.md)。
 
-### 4. 源码保护
+## 单文件交付
 
-- 支持项目源码加密与运行时解密/加载，便于交付和源码保护
-- 加密和解密需要配合 rcmaker 提供的 PHP 独立执行程序使用，其中内置了 rcmaker 加密解密扩展
-- 可配合打包流程生成可分发的运行包
-- 支持明文代码和加密代码混合部署，兼顾灵活性和保护强度
+`php index.php interact` 在私有构建副本中生成 PHAR 并拼接目标 PHP Micro，可选组件精简与 PHP、静态资源保护。开发目录不应被构建覆写。上传、SQLite、日志和缓存保留在程序外部；详见 [架构与目录](md/concepts/architecture.md)。
 
-### 5. 静态应用与资源
+## 使用建议
 
-- 支持按应用、域名、静态目录绑定独立站点
-- 支持多级应用结构，例如 `api/v2` 这类目录层级
-- 支持 `document_root`、`index_default` 等独立静态配置
-- 适合官网、活动页、后台静态资源、前后端分离静态站点
-- 支持静态文件直出
-- 支持 gzip 响应
-- 支持启动时预热和缓存
-- 支持按类型控制预热，避免无意义扫描和压缩
-- 支持静态首页回退和多应用目录隔离
+- 空接口 RPS 不代表实际数据库或外部 API 业务吞吐，性能以同机同负载测试为准。
+- 代码保护不是不可逆向保证。浏览器收到的静态资源仍可被查看。
+- 输入合法不等于有权访问，Redis Queue 也没有内置持久 ACK。
+- 新增 APP 组、变更监听或静态预热资源时，需要按平台判断重载还是完整重启。
 
-### 6. 常用能力与 Composer 生态
+[5 分钟开始](md/quick-start.md) | [API 实践](md/guides/api-service.md) | [交互式构建](md/interact.md)
 
-- `Validator`：参数和业务校验
-- `AutoForm`：常见表单增删改查
-- `Token` / `Captcha` / `Sms` / `Mailer`：认证、验证码和消息能力
-- `Db` / `Redis`：数据访问和缓存封装
-- `Qrcode` / `Xlsx` / `Pdf` / `Pinyin` / `Stopwatch` / `Curl`：常见业务工具
-- 继续支持通过 Composer 引入成熟第三方组件，不封闭 PHP 生态
-- 框架内置高频能力，减少项目重复封装和依赖组合成本
-
-### 7. 现代 PHP 与稳定依赖
-
-- 最低要求 PHP 8.5.12，不限定 8.5.x；打包还需选择已发布且满足最低要求的目标运行时
-- 使用第三方正式稳定版，不依赖开发分支或预发布版本
-- 旧项目升级前先升级 PHP，并核对组件迁移说明
-
-### 8. 安全与性能
-
-- 路径、文件和静态资源处理都尽量做白名单和 `realpath` 校验
-- 避免在请求热路径做多余 IO 和重型反射
-- 优先做低开销优化，避免为了“封装感”牺牲性能
-
-## 一个静态绑定示例
-
-```php
-return [
-	'app' => [
-		'domains' => ['file.test.com'],
-		'document_root' => 'file', //绑定静态目录(./public/file)
-		'index_default' => 'index.html', //绑定静态首页(./public/file/index.html)
-		'static_preload_extensions' => ['css', 'js', 'html'],//预热静态文件类型
-		'enable_static_file' => true,//启用静态文件直出
-		'enable_static_gzip' => true,//启用静态文件 gzip 压缩
-		'enable_static_preload' => true //启用静态文件预热
-	],
-];
-```
-
-这种方式适合把不同应用、不同域名和不同静态入口拆开管理，静态目录和默认首页都可以独立配置。
-
-## 进一步了解
-
-- 详细手册见：[rcmaker 文档](https://rcmaker.runchance.com/doc/)
-- 如果你更关注具体能力的使用方式，可以继续查看仓库内的文档和示例代码
-
-## rcmaker 能做什么
-
-**1、作为独立的高性能 web 容器**
-> 只要操作系统中装有 PHP 即可，不依赖 nginx、apache 等容器即可原生支持 HTTP|HTTPS 协议对外提供 web 服务。
-> 使用 nginx、apache 等容器反向代理可以获得第三方容器的高兼容性、丰富的组件。
-> CLI 模式支持常驻进程、自定义进程、RPC 和任务调度。
-
-**2、作为 web 容器下的 PHP 独立框架**
-> 使用 nginx、apache 作为 web 容器为项目提供基础框架支持。
-
-**3、自定义进程**
-> 定时任务。
-
-> RPC 服务。
-
-> web 服务。
-
-> websocket 服务。
-
-> 物联网、游戏、TCP 服务、UDP 服务、unix socket 服务。
-
-> 其他定制协议服务。
-
-## 历史压测记录
-
-<details>
-<summary>展开压测截图</summary>
-
-虚拟机 VM 8 核 16G 操作系统 Ubuntu 20.04.3 LTS
-
-**CLI 模式无业务压测**
-**[workerman]**
-
-![](../benchmarks/workerman.png)
-
-ab
-
-![](../benchmarks/ab_cli_workerman.png)
-
-autocannon
-
-![](../benchmarks/cli_workerman.png)
-
-**CLI 模式无业务压测**
-**[swoole]**
-
-![](../benchmarks/swoole.png)
-
-ab
-
-![](../benchmarks/ab_cli_swoole.png)
-
-autocannon
-
-![](../benchmarks/cli_swoole.png)
-
-</details>
-
-
-
-
-
-
-
-
+rcmaker 基于 Apache License 2.0 开源，源码见 [runchance/rcmaker-php](https://github.com/runchance/rcmaker-php)。旧版分离框架已停止维护，仅保留[迁移资料](md/legacy.md)。

@@ -12,7 +12,7 @@ $accessLogSettings = ['cli_log' => true];
 
 把这个字段合并到配置返回数组，不是新增一个名为 accessLogSettings 的配置项。现有项目如果该字段通过 rcEnv('app.cli_log', false) 读取，才可用对应 .env 开关；硬编码 true/false 的配置不会被 .env 自动覆盖。
 
-Workerman 的现有 config/worker.php 可按需合并：
+主服务的 `config/worker.php` 可按需合并：
 
 ```php
 $loggerSettings = [
@@ -35,7 +35,7 @@ $loggerSettings = [
 
 ```text
 rcmaker_access_[index]_2026-11-03.log
-2026-11-03 12:00:00[CLI][workerman] - [127.0.0.1] - "GET /index HTTP/1.1" - 200 "https://example.com" "Mozilla/5.0"
+2026-11-03 12:00:00[CLI][APP] - [127.0.0.1] - "GET /index HTTP/1.1" - 200 "https://example.com" "Mozilla/5.0"
 ```
 
 日期按记录自身时间及日志进程时区选择，不按稍后刷盘时间分文件。应用特殊字符会安全编码；路径、Referer 和 User-Agent 有字节上限，控制字符转义，防止一条记录伪造下一行。这里的“状态”是框架准备发送的状态，不证明客户端完整收到了正文。

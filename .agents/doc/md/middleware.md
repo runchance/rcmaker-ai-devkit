@@ -89,8 +89,8 @@ class Cors
             $response = $request->response('', 204);
         } else {
             $nextResponse = $next($request);
-            $response = $nextResponse instanceof \Workerman\Protocols\Http\Response
-                ? \RC\Http\Workerman\Response::fromNative($nextResponse, $request)
+            $response = is_object($nextResponse) && method_exists($nextResponse, 'withHeader')
+                ? $nextResponse
                 : $request->response($nextResponse);
         }
         return $response
@@ -102,7 +102,7 @@ class Cors
 }
 ```
 
-原生响应转为 RC 响应时保留状态、正文、Cookie/文件，而不是把完整 HTTP 报文当正文。Vary 与已有字段合并，不覆盖 Accept-Encoding 等缓存条件。
+中间件应沿用下游返回的响应对象，不要把已有响应当作字符串重新包装。Vary 要与已有字段合并，不覆盖 Accept-Encoding 等缓存条件。
 
 CORS 放在应用 ApiAuth 前，才能给合法预检和鉴权失败响应添加对应头；已匹配资源的 405 也可被应用/全局中间件包围。不存在资源、提前被拒绝的应用等不保证进入本链。不要靠“所有 OPTIONS 都直接 204”绕过来源/方法检查。
 

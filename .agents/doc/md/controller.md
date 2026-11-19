@@ -194,7 +194,6 @@ class user
 namespace support\middleware;
 
 use RC\Container;
-use RC\Http\Workerman\Response;
 
 class Hook
 {
@@ -209,7 +208,7 @@ class Hook
 
             if (method_exists($controller, 'beforeAction')) {
                 $before_response = call_user_func([$controller, 'beforeAction'], $request);
-                if ($before_response instanceof Response) {
+                if (is_object($before_response) && method_exists($before_response, 'withStatus')) {
                     return $before_response;
                 }
             }
@@ -218,7 +217,7 @@ class Hook
 
             if (method_exists($controller, 'afterAction')) {
                 $after_response = call_user_func([$controller, 'afterAction'], $request, $response);
-                if ($after_response instanceof Response) {
+                if (is_object($after_response) && method_exists($after_response, 'withStatus')) {
                     return $after_response;
                 }
             }
@@ -270,7 +269,7 @@ class hook
 
     public function afterAction($req, $response)
     {
-        if ($response instanceof \RC\Http\Workerman\Response) {
+        if (is_object($response) && method_exists($response, 'withHeader')) {
             $response->withHeader('X-After-Action', '1');
         }
         return $response;

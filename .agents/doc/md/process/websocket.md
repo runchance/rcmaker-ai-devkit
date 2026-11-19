@@ -1,6 +1,6 @@
 # WebSocket 进程
 
-Workerman 负责握手、帧解析和默认控制帧行为。新示例不复制 WebSocket 握手算法，也不混入 Swoole Frame/recv 循环。
+框架默认协议实现负责握手、帧解析和控制帧。新示例不复制 WebSocket 握手算法，也不混入 Swoole Frame/recv 循环。
 
 ## 配置
 
@@ -29,11 +29,11 @@ namespace support\process;
 /** 本机文本消息演示；不是已认证的业务 APP 端点。 */
 class Websocket
 {
-    /** 框架注入 Worker/Timer，具体协议仍由原生 Workerman 处理。 */
+    /** 框架注入 Worker/Timer，具体协议由框架默认连接实现处理。 */
     public function __construct($type, $worker, $timer)
     {
-        if ($type !== 'workerman') {
-            throw new \LogicException('This example requires Workerman.');
+        if ($type === 'swoole') {
+            throw new \LogicException('This example requires the default CLI mode.');
         }
     }
 
@@ -44,7 +44,7 @@ class Websocket
         $connection->maxSendBufferSize = 65536;
     }
 
-    /** 握手后调用；第二参数是 Workerman 5 原生 HTTP Request。 */
+    /** 握手后调用；第二参数是 底层 HTTP Request 对象。 */
     public function onWebSocketConnected($connection, $request): void
     {
         $connection->send('connected');
@@ -89,7 +89,7 @@ socket.addEventListener('message', event => console.log(event.data));
 | onWebSocketPing / onWebSocketPong | 收到对应控制帧与数据 |
 | onClose | TCP 连接关闭，与 Close 控制帧事件不同 |
 
-框架补齐 Close/Ping/Pong 与 Worker 重载绑定。没有实现自定义控制帧回调时沿用 Workerman 默认行为；一旦自定义 Ping/Close 回调，处理器要按原生契约负责 Pong/关闭，不能只记录日志就假定默认回复仍会执行。
+框架补齐 Close/Ping/Pong 与 Worker 重载绑定。没有实现自定义控制帧回调时沿用框架默认行为；一旦自定义 Ping/Close 回调，处理器要按原生契约负责 Pong/关闭，不能只记录日志就假定默认回复仍会执行。
 
 这是独立原生进程，不自动运行 APP 路由、中间件和 Session。对外服务须在握手/消息处理阶段明确认证、Origin 规则、资源权限、消息长度、连接超时及心跳策略；Origin 本身不是身份验证，也不要把 Token 放进会被记录的 URL。认证不能仅靠 TCP onConnect 或“收到握手后通知”。
 

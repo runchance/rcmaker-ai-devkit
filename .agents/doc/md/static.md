@@ -15,14 +15,14 @@ swoole.enable_static_handler = false
 swoole.enable_static_file = true
 ```
 
-## Workerman 模式
+## 默认 CLI 模式
 
-当 `app.cli_frame = workerman` 时，配置文件为 `./config/worker.php`，也可以在 `./.env` 的 `[workerman]` 配置段中覆盖。
+默认 CLI 服务的静态文件选项在 `config/worker.php` 中。需要为独立应用调整配置时，在对应 APP 组中覆盖。
 
 开启框架内置静态文件能力：
 
-```ini
-workerman.enable_static_file = true
+```php
+'enable_static_file' => true,
 ```
 
 ## 访问示例

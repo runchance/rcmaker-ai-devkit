@@ -8,15 +8,15 @@ Windows 通过统一入口启动，不需要 `windows.php`：
 php index.php start
 ```
 
-框架用独立 PHP 子进程和 Windows 原生共享监听实现多副本，不依赖 fork，也不在请求前增加代理层。Linux 继续使用 Workerman 原生 fork，不受这个配置影响。
+框架用独立 PHP 子进程和 Windows 原生共享监听实现多副本，不依赖 fork，也不在请求前增加代理层。Linux 仍使用原生 fork，不受这个配置影响。
 
 ## 配置副本数
 
 主 APP 在 `config/worker.php` 中设置：
 
 ```php
-'count' => rcEnv('workerman.count', 8),
-'windows_count' => rcEnv('workerman.windows_count', 1),
+'count' => 8,           // Linux 进程数
+'windows_count' => 2,   // Windows 副本数
 ```
 
 独立 APP 或自定义进程在 `config/process.php` 中分别设置：
@@ -30,19 +30,16 @@ php index.php start
 ],
 ```
 
-在 `.env` 中设置数量，例如主 APP 和 API 组各运行两个 Windows Worker：
+主 APP 的 Windows 副本数在 `config/worker.php` 中设置。API 组的副本数可通过上述 `rcEnv()` 读取 `.env`：
 
 ```ini
-[workerman]
-windows_count = 2
-
 [process]
 api_windows_count = 2
 ```
 
 自定义组的环境变量名由它的配置决定，上面的 `process.api_windows_count` 不是框架自动推导的约定。同一组的两个 Windows Worker 监听同一端口，`$worker->id` 分别为 `0`、`1`。应用照常用 `bind_process => RC_APP_API` 绑定该组，不需要修改业务路由。
 
-> [!IMPORTANT]
+> **重要：**
 > **兼容旧项目：未设置 `windows_count` 时每组仍只有一个 Windows Worker**，不会把原来仅用于 Linux 的 `count=16` 突然变成 16 个本地子进程。自定义组不继承主组的 `windows_count`，每组单独设置。
 
 有监听地址且 `windows_count > 1` 时，PHP 需要 `sockets` 扩展及 `socket_wsaprotocol_info_export/import/release` 函数；不具备条件时会明确报错，不会悄悄降为单进程。没有监听地址的后台任务不需要共享 socket。文件监控组只允许一个副本。
@@ -67,7 +64,7 @@ php index.php stop
 | `reload` | 重建整个 Windows 计划，重新读取组定义、端口和副本数 |
 | `stop` | 停止整个项目；不接受组名，避免误解为只停止一个组 |
 
-修改端口、`windows_count` 或增删组后，使用完整 `reload`，或停止再启动。它不是零停机热升级，重建监听期间可能有短暂中断。Linux 的控制命令和重载边界仍按 Workerman 原有行为。
+修改端口、`windows_count` 或增删组后，使用完整 `reload`，或停止再启动。它不是零停机热升级，重建监听期间可能有短暂中断。Linux 的控制命令和重载行为仍遵循 CLI 主服务的管理规则。
 
 指定组重载会先检查监听地址、协议、SSL/上下文和副本数量；发现这些定义变化时直接提示完整重载，不先停止旧 Worker，避免新配置误用旧共享监听。
 

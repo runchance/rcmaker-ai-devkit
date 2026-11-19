@@ -1,0 +1,4 @@
+interface:
+  display_name: "rcmaker 前端开发"
+  short_description: "不限前端技术栈的界面设计、开发与交付"
+  default_prompt: "使用 $frontend-development，根据项目现有技术栈和页面任务设计界面，复用已有组件，并检查与 rcmaker 的 API 和静态交付边界。"

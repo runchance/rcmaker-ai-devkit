@@ -1,12 +1,12 @@
 # 队列与消费
 
-任务通过 `queue()` 投递，消费者由框架独立进程运行。内置 Redis 队列复用原版 Workerman Redis/RedisQueue，连接、消息边界和生命周期在 RC 适配层处理。无需业务自行启动 Redis 引擎或事件循环。
+任务通过 `queue()` 投递，消费者由框架独立进程运行。内置 Redis 队列复用内置 Redis 队列，连接、消息边界和生命周期在 RC 适配层处理。无需业务自行启动 Redis 引擎或事件循环。
 
 > 队列使用 BRPOP，**没有 ACK 或可见性超时**。进程取出消息后崩溃可能丢失任务，不能承诺“至少一次”或“恰好一次”。支付、库存等业务必须有持久任务记录、幂等键和对账补偿。
 
 ## 配置一个任务进程
 
-下面是 `config/queue.php` 示例。Redis 服务和 PHP 客户端按环境准备：同步生产可用 phpredis 或可选 Composer Predis，Workerman 消费使用框架异步连接。
+下面是 `config/queue.php` 示例。Redis 服务和 PHP 客户端按环境准备：同步生产可用 phpredis 或可选 Composer Predis，常驻消费进程使用框架异步连接。
 
 ```php
 <?php
@@ -43,7 +43,7 @@ return [
 
 ## 投递
 
-普通 CLI/FPM 没有活动 Workerman 循环时同步发送；Workerman 中 `queue()` 默认异步发送：
+普通脚本和 FPM 中同步发送；CLI 常驻服务中 `queue()` 默认异步发送：
 
 ```php
 queue()->send('orders', ['order_id' => 123]);

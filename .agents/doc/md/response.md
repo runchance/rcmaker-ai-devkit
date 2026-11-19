@@ -99,6 +99,6 @@ return $req->json(['saved' => true]);
 
 HEAD 不发送正文，保留对应表示长度；204/304 等无正文状态不会泄露业务正文。withFile(file, offset, length) 可指定受支持的文件切片，不等于自动解析客户端 Range 请求。不存在的文件返回 404。
 
-Workerman 走原生协议编码，FPM 使用真实状态、Header、正文/文件输出。Session 在输出前提交，失败不能继续发送成功响应。网络已断或输出已开始后的失败无法回滚；不要在异步回调中长期保留可复用的 RC 请求/响应对象。
+CLI 服务使用原生 HTTP 编码，FPM 使用真实状态、Header、正文/文件输出。Session 在输出前提交，失败不能继续发送成功响应。网络已断或输出已开始后的失败无法回滚；不要在异步回调中长期保留可复用的 RC 请求/响应对象。
 
-最终响应头包含 `Connection: close` 时，Workerman 会在发送完成后实际关闭连接；Session 提交钩子在发送前追加的头部也适用。close 优先于 keep-alive，HEAD 仍只发头部。普通业务使用 `->withHeader('Connection', 'close')` 即可，不需要接管 Session 提交或自行关闭底层连接。
+最终响应头包含 `Connection: close` 时，CLI 连接会在发送完成后关闭；Session 提交钩子在发送前追加的头部也适用。close 优先于 keep-alive，HEAD 仍只发头部。普通业务使用 `->withHeader('Connection', 'close')` 即可，不需要接管 Session 提交或自行关闭底层连接。

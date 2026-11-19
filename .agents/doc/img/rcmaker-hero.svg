@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 410" role="img" aria-labelledby="title desc">
+  <title id="title">一个项目的开发、运行和交付</title>
+  <desc id="desc">PHP 源码项目经过 rcmaker 的运行与进程能力，交付成带 PHP Micro 的程序。</desc>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#729e8a" opacity=".28"/>
+    </pattern>
+  </defs>
+  <rect width="520" height="410" rx="25" fill="#153c34"/>
+  <rect x="6" y="6" width="508" height="398" rx="20" fill="url(#dots)"/>
+  <g fill="none" stroke="#76aa93" stroke-width="2.5">
+    <path d="M162 141 C206 104 244 114 269 157"/>
+    <path d="M367 208 C394 255 375 295 327 310"/>
+    <path d="M214 324 C155 311 137 269 159 226"/>
+  </g>
+  <g fill="#cbb47b">
+    <path d="m265 149 8 12-15-1z"/>
+    <path d="m333 302-15 10 3-16z"/>
+    <path d="m150 234 4-17 10 12z"/>
+  </g>
+  <g font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="25" y="90" width="152" height="103" rx="16" fill="#eaf3ec"/>
+    <text x="44" y="122" font-size="13" fill="#5c776b">开发</text>
+    <text x="44" y="152" font-size="27" font-weight="700" fill="#173b32">PHP</text>
+    <text x="44" y="174" font-size="13" fill="#5c776b">Composer</text>
+
+    <rect x="230" y="131" width="258" height="112" rx="17" fill="#f4faf5"/>
+    <rect x="246" y="148" width="85" height="22" rx="11" fill="#d4e9da"/>
+    <text x="288" y="164" text-anchor="middle" font-size="12" fill="#326c55">常驻运行</text>
+    <text x="246" y="198" font-size="28" font-weight="700" fill="#173b32">rcmaker</text>
+    <text x="246" y="222" font-size="13" fill="#5c776b">APP 进程组与组件</text>
+
+    <rect x="162" y="290" width="195" height="99" rx="16" fill="#eadfca"/>
+    <text x="181" y="318" font-size="13" fill="#846a43">交付</text>
+    <text x="181" y="349" font-size="25" font-weight="700" fill="#453821">PHAR + Micro</text>
+    <text x="181" y="370" font-size="12" fill="#846a43">独立可执行程序</text>
+
+    <text x="24" y="32" font-size="13" letter-spacing="1.1" fill="#bad6c4">SOURCE  /  RUNTIME  /  BINARY</text>
+  </g>
+</svg>

@@ -79,7 +79,7 @@ class Crontab
 ```php
 $task = new \RC\Helper\Crontab\Crontab('*/10 * * * * *', static function (): void {
     // 实际任务。
-}, 'workerman', 'sync');
+}, name: 'sync');
 $id = $task->getId();
 $name = $task->getName();
 $removed = $task->destroy();
@@ -99,7 +99,7 @@ $times = $parser->parse('5-15/5 * * * * *', 0, 'UTC');
 
 ## 执行边界
 
-任务在普通 Workerman 事件循环中顺序执行，长时间阻塞会延迟其他任务。耗时工作按需放框架队列或独立进程，不因此开启 Workerman 协程。
+任务在默认 CLI 事件循环中顺序执行，长时间阻塞会延迟其他任务。耗时工作按需放框架队列或独立进程，不会因此获得请求协程能力。
 
 新增任务不补执行注册前的秒；进程退出或整分钟跳过没有持久化补偿，也不是硬实时调度。异常交给原事件循环错误处理，不能假设任务失败后进程一定继续运行。Linux 扩展进程数不等于任务自动分片，Windows 开发也不代表多个进程共享任务对象。
 

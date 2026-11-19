@@ -32,8 +32,8 @@ class Text
     /** 运行依赖由框架注入；不在构造或消息中重复初始化组件。 */
     public function __construct($type, $worker, $timer)
     {
-        if ($type !== 'workerman') {
-            throw new \LogicException('This example requires Workerman.');
+        if ($type === 'swoole') {
+            throw new \LogicException('This example requires the default CLI mode.');
         }
     }
 

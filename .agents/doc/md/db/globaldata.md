@@ -4,30 +4,13 @@ GlobalData 是一个独立进程内的键值服务，APP 通过 TCP 或 Unix Soc
 
 普通缓存优先使用框架 `cache()`；需要持久化和更多数据结构时用 Redis。只在确实需要轻量进程间状态时选择 GlobalData。
 
-## 启动独立服务
+## 准备独立服务
 
-下面是源码项目的独立服务入口，保存到 `data/tools/globaldata-server.php`，不在根目录或可能废弃的 scripts 目录新增文件：
+GlobalData 服务由独立进程维护，不属于 HTTP 应用的请求处理流程。需要使用时，先在部署环境中准备单独的服务入口，按 `RC\Helper\GlobalData\Server` 的参数指定监听地址和端口，并通过专门的进程管理方式启动。
 
-```php
-<?php
-define('ROOT_PATH', dirname(__DIR__, 2));
-define('IS_SCRIPT', true);
-require ROOT_PATH . '/vendor/autoload.php';
+服务入口必须包含其运行环境所需的事件循环启动逻辑，不能只创建 Server 对象就认为服务已运行。默认只监听回环地址，不暴露公网；不要在控制器里创建服务端，也不要把独立服务误当作 HTTP APP 的 `bind_process` 组。
 
-new \RC\Helper\GlobalData\Server(
-    rcEnv('globaldata.host', '127.0.0.1'),
-    (int) rcEnv('globaldata.port', 2207)
-);
-\Workerman\Worker::runAll();
-```
-
-```shell
-php data/tools/globaldata-server.php start
-```
-
-Linux 可按 Workerman 方式带 start -d、stop、restart 管理；Windows 用一个服务 Worker 开发。默认只监听回环地址，不暴露公网。这是独立服务，不会随 HTTP APP 的 bind_process 自动启停，也不要把 Server 构造写进每个请求或直接当普通进程 handler 使用。
-
-`data/` 默认不进入应用二进制，此独立脚本不是默认单文件交付内容。已封装 APP 可以作为客户端访问另外部署的服务；需要完整服务托管时沿用项目既定的进程或服务管理方式，不在控制器里再次 runAll。
+`data/` 默认不进入应用二进制，独立的服务启动脚本需要单独部署。应用可以作为客户端访问已启动的服务；框架不会代替部署者管理这个外部服务的生命周期。
 
 ## APP 读写
 
@@ -76,4 +59,4 @@ try {
 
 帧限制不是数据集总内存限制。同步调用会占用当前 Worker，服务端宕机或确认丢失会抛异常，不重放旧命令；写入可能已经发生，不要无条件重复执行。
 
-Linux 可以配置 Unix Socket，Windows 用 TCP。服务需要可达的受控网络，组件本身不提供复制、故障切换或安全授权。底层复用原版 [workerman/globaldata](https://github.com/walkor/GlobalData)，业务使用 RC 类以保留框架的解码和生命周期保护。
+Linux 可以配置 Unix Socket，Windows 用 TCP。服务需要可达的受控网络，组件本身不提供复制、故障切换或安全授权。底层使用原版 [GlobalData](https://github.com/walkor/GlobalData)，业务使用 RC 类以保留框架的解码和生命周期保护。

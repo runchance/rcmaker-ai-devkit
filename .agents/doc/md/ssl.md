@@ -12,12 +12,12 @@ CLI 模式下，主 HTTP 服务和自定义监听进程都可以配置 SSL。证
 swoole.ssl = true
 ```
 
-### Workerman
+### 默认 CLI 服务
 
-在 `./config/worker.php` 或 `.env` 中设置传输层为 `ssl`：
+在 `config/worker.php` 中设置传输层为 `ssl`：
 
-```ini
-workerman.transport = ssl
+```php
+'transport' => 'ssl',
 ```
 
 ### 证书配置

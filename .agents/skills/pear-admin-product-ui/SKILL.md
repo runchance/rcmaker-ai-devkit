@@ -1,6 +1,6 @@
 ---
 name: pear-admin-product-ui
-description: Build, initialize, refactor, review, and troubleshoot product-grade Pear Admin and Layui management interfaces, including iframe layout, responsive layers, forms, tables, filters, controlled choices, live updates, and RCMaker integration. Use for Pear Admin UI work and by default when creating an RCMaker management or operations console without a user-specified or established frontend framework; do not activate for backend-only tasks.
+description: Maintain, review, or extend an existing Pear Admin/Layui interface, or build one when explicitly requested. Covers iframe layout, Layui controls, responsiveness, and RCMaker integration. Not the default frontend for new RCMaker projects.
 ---
 
 # Pear Admin Product UI
@@ -20,17 +20,11 @@ Use this skill when the task involves one or more of:
 
 This skill does not itself authorize backend, database, permission, or production changes. When UI correctness requires an API change, state the contract needed and keep the change within the user's authorized scope.
 
-## Default selection and template bootstrap
+## Selection and scaffold
 
-Use Pear Admin as the default frontend only when all of the following are true:
+Use this skill only when the current project already uses Pear Admin/Layui, or when the user explicitly chooses Pear Admin for a new interface. A request for a generic management console does not select this skill. For other UI work use the technology-neutral [frontend-development](../frontend-development/SKILL.md) and the actual project stack.
 
-- the user is creating a management console, admin panel, operations console, internal workbench, or comparable back-office interface;
-- the user has not named a frontend framework or UI system;
-- the project does not already have an established frontend framework that should be preserved.
-
-An explicit user choice such as Vue, React, another admin template, or an existing project convention always takes precedence. Do not use Pear Admin for public websites, marketing pages, mobile applications, or backend-only work merely because the project uses RCMaker.
-
-When a qualifying console has no existing Pear Admin scaffold:
+When the user explicitly chooses Pear Admin and the project has no scaffold:
 
 1. Download [pear-admin-main.zip](https://rcmaker.runchance.com/download/pear-admin-main.zip) from the exact URL shown here. Do not guess mirrors or substitute a different Pear Admin release.
 2. Save the archive under the project's AI workspace, normally `data/generated/pear-admin/pear-admin-main.zip`; never place downloads in the repository root, `.tmp/`, `tools/`, `scripts/` or `vendor/`. Resolve the workspace from `phar_path() . '/data'` when application code needs the path.
@@ -41,11 +35,11 @@ When a qualifying console has no existing Pear Admin scaffold:
 
 The download is workspace provisioning, not an application HTTP implementation. It does not permit production code to use shell downloads, native cURL, or a new HTTP client; RCMaker application requests must still use framework `curl()` / `curl(true)`. Retry the template download at most once for a transient transport failure, then report the failing URL and stop rather than silently switching sources.
 
-For a new RCMaker console, use the downloaded package as the UI foundation instead of recreating its shell, navigation, Layui integration, icons, responsive layers, or shared controls. The template supplies frontend structure only: APIs, input validation, CRUD, database access, cache, Session, Token, Queue, and outbound HTTP must continue to use the `rcmaker-development` Skill and RCMaker components.
+If this scaffold is selected, use its existing shell, navigation, Layui integration, icons, and components instead of recreating them. The template supplies frontend structure only: APIs, validation, data access, authentication, queue, and outbound HTTP must continue to use RCMaker components.
 
-Every newly created RCMaker console frontend must be a static application bound through `bind_process` to its own `type=app` process group. Do not leave it in the main APP group and do not share the main APP group's internal port through `reusePort`. Give the static group its own listen port, process count, restart boundary and memory limit, then route the public console domain to that port through the reverse proxy.
+An RCMaker static console may remain in the main APP group. Create a dedicated `type=app` group with `bind_process` only when the project needs independent ports, worker capacity, restart or deployment boundaries. Never rely on two different groups sharing an IP:port through `reusePort` to separate domains.
 
-For a new console, explicitly enable `enable_static_file`, `enable_static_preload`, and `enable_static_gzip`; set `static_only` for the normal separated console frontend. Preload the shell and frequently used HTML, CSS, JavaScript, JSON, icons and font assets. Keep large media and unused template demos out of the preload set. Size `static_preload_time_limit` from the staged asset set and verify startup logs: a time-limit stop before the selected core assets are loaded is incomplete configuration, not a successful preload. A documented memory or high-mutation constraint may justify bounded or disabled preload, as allowed by `rcmaker-development`. Read [references/rcmaker-patterns.md](references/rcmaker-patterns.md) for the configuration baseline.
+For a static-only console, explicitly configure `enable_static_file` and `static_only`. Preloading is a deployment choice: enable `enable_static_preload` for bounded, frequently used assets when memory and update frequency allow it; choose and verify `static_preload_extensions` and `static_preload_time_limit`. Do not include large media or unused demos by default. See [references/rcmaker-patterns.md](references/rcmaker-patterns.md) for an example rather than a mandatory topology.
 
 These architecture defaults apply to new consoles or an explicitly requested deployment redesign. Maintaining an existing page does not authorize moving its process group, replacing its established authentication or changing production configuration. Report relevant inherited architecture risks separately and keep the requested UI change scoped.
 
@@ -53,7 +47,7 @@ These architecture defaults apply to new consoles or an explicitly requested dep
 
 Before editing:
 
-1. Apply the default-selection and template-bootstrap rules above; download the scaffold only when the qualifying project does not already contain it.
+1. Confirm that Pear Admin is already present or explicitly selected; download a scaffold only for an authorized new Pear Admin setup.
 2. Inspect the routed page, its page script, page stylesheet, and shared Pear/Layui helpers.
 3. Determine whether the route is a full document, an iframe page, or an injected fragment. Do not add a second document shell to a fragment.
 4. Find existing shared abstractions for API access, layers, tables, authentication, pagination, styling, and live refresh.

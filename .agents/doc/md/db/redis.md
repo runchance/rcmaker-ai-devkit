@@ -9,7 +9,7 @@
 | `raw` | 返回原生 phpredis Redis/RedisCluster，或可选 Composer Predis Client |
 | `mix` | 兼容旧 Mix API，提供 RC 管理的命令/事务作用域；仍需要 ext-redis |
 
-raw 可在没有扩展时回落到已安装的稳定 Predis，不会自动下载。两者的返回类型、扫描、事务和管道 API 不完全相同，不能把换客户端理解为所有命令零差异。Mix 不会因为 Workerman 启动就自动启用协程或连接池。
+raw 可在没有扩展时回落到已安装的稳定 Predis，不会自动下载。两者的返回类型、扫描、事务和管道 API 不完全相同，不能把换客户端理解为所有命令零差异。Mix 不会因为 CLI 服务启动就自动启用协程或连接池。
 
 ## 配置
 

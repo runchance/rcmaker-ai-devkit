@@ -1,6 +1,6 @@
 # 自定义进程
 
-配置写在 config/process.php，只在 CLI 常驻运行中启动。新代码以 Workerman 为主；Swoole 仅保留旧兼容，不再把两套运行模型混进同一个入门例子。
+配置写在 config/process.php，只在 CLI 常驻运行中启动。新项目采用默认 CLI 运行模式；Swoole 仅保留旧兼容，不再把两套运行模型混进同一个入门例子。
 
 ## 先选进程类型
 
@@ -58,7 +58,7 @@ $processOptions = [
 | count | Linux 的该组子进程数，不是连接数 |
 | windows_count | Windows 专用副本数，未设置时为 1；每组独立设置，监听组多副本需要 sockets |
 | user / group | Linux 运行身份，注意文件和低端口权限 |
-| reloadable | Workerman 子进程是否因 reload 重启；false 仍可收到 onWorkerReload |
+| reloadable | CLI 子进程是否因 reload 重启；false 仍可收到 onWorkerReload |
 | reusePort | 内核连接分配，不按域名路由，不保证 Windows 端口复用 |
 | ssl / context | TLS 传输及证书上下文 |
 | bootstrap / autoload / constructor | 所属进程引导、函数文件和构造参数 |
@@ -90,7 +90,7 @@ return [
 
 实现公开可调用的方法，框架在启动时绑定；构造完成后调用一次该处理对象的 onWorkerStart，不要再由业务手工绑定或调用 runAll。
 
-| 回调 | Workerman 参数 |
+| 回调 | CLI 回调参数 |
 | --- | --- |
 | onWorkerStart / onWorkerReload / onWorkerStop | Worker |
 | onConnect / onClose / onBufferFull / onBufferDrain | Connection |
@@ -100,7 +100,7 @@ return [
 | onWebSocketClose | Connection |
 | onWebSocketPing / onWebSocketPong | Connection、控制帧数据 |
 
-本次补齐 Workerman 5 的重载、握手完成、WebSocket Close/Ping/Pong 绑定。已有公开回调签名不变；真实原生回调若不可调用，在启动时明确拒绝，避免监听已启动后才报错。旧混合运行时的非原生兼容方法不因此变成 Workerman 事件。静态主进程钩子不是每个 handler 的实例回调，不把 Swoole 专有事件硬套到 Workerman。
+本次补齐 当前版本的重载、握手完成、WebSocket Close/Ping/Pong 绑定。已有公开回调签名不变；真实原生回调若不可调用，在启动时明确拒绝，避免监听已启动后才报错。旧混合运行时的非原生兼容方法不因此变成 默认 CLI 模式的事件。静态主进程钩子不是每个 handler 的实例回调，不把 Swoole 专有事件硬套到 默认 CLI 模式。
 
 Linux 新增、删除进程，或改变端口、count、启动定义后完整停止再启动；普通 reload 不会重建主进程配置，通常影响所有可重载组，不是按应用选择性重启。Windows 使用单独的 `windows_count`，支持项目级 `reload` 重读计划和 `reload 组名` 替换指定组，详见[Windows 多进程](md/windows.md)。Linux 原生 fork 逻辑不变。
 

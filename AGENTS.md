@@ -19,9 +19,11 @@ Follow `.agents/skills/rcmaker-development/references/project-context.md` for it
 
 `PROJECT_CONTEXT.md` is an explicit exception to the root-file and auxiliary-document placement rules. Keep this exact file at the target project root, not under `data/` or `.agents/`. Its contents belong to that project: do not ship a populated context file in the generic DevKit or replace it during DevKit updates. It is development-only and must not become a runtime dependency or enter binary delivery.
 
-## Management Console Frontend
+## Frontend Work
 
-When the user requests a management console, admin panel, operations console or internal workbench without specifying a frontend framework, and the project has no established frontend framework, also read and follow `.agents/skills/pear-admin-product-ui/SKILL.md`. Use its Pear Admin scaffold from `https://rcmaker.runchance.com/download/pear-admin-main.zip`. New console backends default to the rcmaker JWT Token component, normally the `admin` guard. The static console must bind to a dedicated `type=app` process group with its own internal port and required static preload; it must not run in the main APP group. An explicit user choice or an existing project frontend takes precedence; do not apply this frontend default to public websites or backend-only tasks.
+For UI pages, admin panels, portals, and frontend delivery, read `.agents/skills/frontend-development/SKILL.md` in addition to the relevant rcmaker rules. Preserve the project's established framework and design system. If none exists, choose a suitable frontend after examining the product and explain the trade-off; rcmaker has no required UI library or default admin template. Do not download a scaffold solely because the user said "admin panel".
+
+Use `.agents/skills/pear-admin-product-ui/SKILL.md` only for an existing Pear Admin/Layui interface or when the user explicitly selects it. Backend authorization uses the rcmaker Token/Session and middleware capabilities appropriate to the project. A static frontend may share the main APP group or use a dedicated `type=app` group when isolation, capacity, or deployment boundaries justify it. Neither frontend technology nor UI skill selection alone mandates a process topology. Keep existing production architecture unless the user authorizes its change.
 
 ## Mandatory Baseline
 

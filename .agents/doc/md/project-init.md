@@ -24,15 +24,11 @@ php index.php start
 
 Windows 新建项目还会生成 `windows.bat`，双击即可调用统一入口；Linux / macOS 不生成。已有同名文件不覆盖。
 
-生成的 `.env` 只包含最小配置：
+初始化器会写入调试开关、回环监听地址和单个进程的最小配置。实际键名由模板生成，不需要手工抄写。调试开关如下：
 
 ```ini
 [app]
 debug = false
-
-[workerman]
-listen = 'http://127.0.0.1:8680'
-count = 1
 ```
 
 未填写的选项使用 PHP 配置中的默认值。`.env.example` 保留完整环境选项与注释，新增配置时按需复制对应项，不必整份复制。默认仍使用 SQLite、文件缓存和文件 Session，不连接外部服务。Banner、路由、中间件与应用进程结构仍在对应 PHP 配置中维护，示例末尾列出了位置。

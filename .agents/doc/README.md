@@ -1,57 +1,93 @@
-# rcmaker 文档
+<section class="rc-cover">
+  <div class="rc-cover-copy">
+    <p class="rc-cover-kicker"><span class="rc-cover-mark" aria-hidden="true"></span> RCMAKER · 开发手册</p>
+    <h1>从 PHP 代码<br>到独立程序。</h1>
+    <p class="rc-cover-lead">安装、开发、运行和交付，都从同一个项目开始。这里有完整的操作说明，也有可以照着完成的实例。</p>
+    <div class="rc-cover-actions">
+      <a class="rc-primary-link" href="#/md/quick-start">开始使用 <span aria-hidden="true">↗</span></a>
+      <a class="rc-secondary-link" href="#/md/concepts/architecture">框架如何运行 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="rc-cover-details">
+      <span>PHP 8.5.12+</span>
+      <span>Linux / Windows / macOS</span>
+      <span>Apache 2.0</span>
+    </div>
+  </div>
+  <figure class="rc-cover-visual">
+    <img src="./img/rcmaker-hero.svg" alt="从 PHP 项目开发、应用运行到独立程序交付的示意图">
+    <figcaption>开发方式不变，交付更直接。</figcaption>
+  </figure>
+</section>
 
-**用 PHP 快速开发，像 Go 应用一样交付。**
+## 常用入口
 
-如果是第一次使用，先看 [5 分钟开始](md/quick-start.md)。它只保留跑起项目需要的步骤；遇到环境问题，再回到 [安装与启动](md/install.md) 查看对应平台的处理方法。
-
-<div class="doc-home-grid">
-  <a href="#/md/quick-start"><strong>5 分钟开始</strong><span>创建项目、启动服务、返回第一段 JSON</span></a>
-  <a href="#/md/install"><strong>安装与启动</strong><span>Linux、macOS、Windows 安装方法</span></a>
-  <a href="#/md/interact"><strong>交互式项目工具</strong><span>打包、加密、服务、密钥与 AI DevKit</span></a>
-  <a href="#/md/overview"><strong>为什么用 rcmaker</strong><span>性能、进程组、静态预热和独立交付</span></a>
+<div class="rc-entry-index">
+  <a href="#/md/quick-start" class="rc-entry">
+    <span class="rc-entry-type">入门</span>
+    <strong>安装与启动</strong>
+    <span class="rc-entry-detail">准备环境，创建项目，启动第一个服务。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a href="#/md/guides/api-service" class="rc-entry">
+    <span class="rc-entry-type">开发</span>
+    <strong>编写一个 API</strong>
+    <span class="rc-entry-detail">从请求参数到数据查询与 JSON 响应。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a href="#/md/guides/frontend-delivery" class="rc-entry">
+    <span class="rc-entry-type">前端</span>
+    <strong>接入网站或管理后台</strong>
+    <span class="rc-entry-detail">沿用已有技术栈，管理静态资源和接口。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a href="#/md/interact" class="rc-entry">
+    <span class="rc-entry-type">交付</span>
+    <strong>构建可执行程序</strong>
+    <span class="rc-entry-detail">打包项目、选择组件，生成独立程序。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
 </div>
 
-## 第一次使用
+## 安装与运行
 
-1. 运行一键环境安装命令，或确认 `php -v` 和 `composer --version` 可以运行。
-2. 安装框架，确认由框架生成项目文件和 `.env`。
-3. 启动服务，访问 `http://127.0.0.1:8680/`。
-4. 修改默认控制器，返回字符串、JSON 或页面。
+确认 PHP 版本不低于 **8.5.12**，并已安装 Composer。在空目录中执行：
 
 ```shell
-mkdir rcmaker
-cd rcmaker
+mkdir my-app
+cd my-app
 composer require runchance/rcmaker-php
 php index.php start
 ```
 
-Linux、macOS 和 Windows 使用相同的项目命令。首次安装允许 Composer 插件并确认初始化；跳过时执行 `php vendor/bin/rcmaker init`，再运行 `composer dump-autoload`。需要 PHP **8.5.12 或更高版本**。已有项目不要重新生成配置，先看[老项目迁移](md/migration.md)。
+首次安装会提示初始化项目。允许 Composer 插件并确认即可；如果安装时跳过了初始化，执行 `php vendor/bin/rcmaker init`，再运行 `composer dump-autoload`。默认服务地址为 `http://127.0.0.1:8680/`。
 
-> [!TIP]
-> 没有 PHP 或 Composer 时，不必分别查找安装包。前往 [安装与启动](md/install.md)，运行对应平台的一键安装命令即可。
+没有安装 PHP？从 [安装与启动](md/install.md) 选择对应平台的步骤。`.env` 只保留必要的启动设置，其他选项可以从 `.env.example` 按需取用。
 
-> [!NOTE]
-> 通过 `php index.php interact` 可以一键安装或更新 rcmaker AI DevKit，为主流编程 Agent 提供开发 Skill、本地框架文档和项目入口，帮助 AI 先查框架、复用现有组件。
+## 按工作内容查文档
 
-## 按需要继续
+<div class="rc-topic-columns">
+  <div>
+    <h3>开发应用</h3>
+    <p><a href="#/md/controller">控制器与路由</a> · <a href="#/md/request">Request / Response</a> · <a href="#/md/middleware">中间件</a> · <a href="#/md/db/sdb">数据库查询</a></p>
+  </div>
+  <div>
+    <h3>管理运行环境</h3>
+    <p><a href="#/md/app-process">应用进程组</a> · <a href="#/md/concepts/lifecycle">请求处理</a> · <a href="#/md/static-directory">静态资源</a> · <a href="#/md/upgrade">部署与升级</a></p>
+  </div>
+  <div>
+    <h3>使用框架组件</h3>
+    <p><a href="#/md/module/autoform">AutoForm</a> · <a href="#/md/module/token">Token</a> · <a href="#/md/module/cache">缓存</a> · <a href="#/md/reference/api-contracts">接口参考</a></p>
+  </div>
+  <div>
+    <h3>发布应用</h3>
+    <p><a href="#/md/interact">独立程序</a> · <a href="#/md/build-components">按需打包</a> · <a href="#/md/directory">文件存储</a> · <a href="#/md/legacy">升级已有项目</a></p>
+  </div>
+</div>
 
-| 现在要做什么 | 从这里开始 |
-| --- | --- |
-| 更新已有项目 | [升级检查与迁移提醒](md/upgrade.md) |
-| 从旧包切换新包 | [迁移步骤与回退](md/migration.md) |
-| 写接口或页面 | [控制器](md/controller.md)、[请求对象](md/request.md)、[响应对象](md/response.md) |
-| 配置路由和多应用 | [路由](md/route.md)、[多应用](md/apps.md) |
-| 访问数据库和缓存 | [数据库配置](md/db/config.md)、[Redis](md/db/redis.md)、[模型](md/db/model.md) |
-| 使用框架内置组件 | [验证器](md/module/validation.md)、[令牌与鉴权](md/module/token.md)、[全部组件](md/module/autoform.md) |
-| 拆分独立端口和进程 | [应用进程组](md/app-process.md)、[自定义进程](md/process.md) |
-| 配置静态站点和预热 | [静态目录与应用](md/static-directory.md)、[静态文件](md/static.md) |
-| 生成独立可执行程序 | [交互式项目工具](md/interact.md) |
+## 项目文件与运行数据
 
-## 使用原则
+项目中的 `apps/`、`config/` 和 `public/` 由开发者维护；依赖由 Composer 管理。常驻服务处理多次请求时，不要在控制器或单例中保留当前用户的信息。上传文件、数据库和需要长期保存的资料，放在可执行程序外的 `data/` 目录。
 
-- 业务代码优先使用框架已经提供的请求、响应、数据库和组件能力。
-- 新项目优先使用 `php index.php interact`，传统 `scripts/*.php` 仅用于兼容旧流程。
-- 常驻内存模式下，修改配置、路由、模板引擎选项或依赖后要重启服务。
-- 多应用需要独立资源时使用 APP 进程组，不需要隔离时继续使用主进程组即可。
+这些约定分别在 [项目目录](md/directory.md)、[请求处理](md/concepts/lifecycle.md) 和 [框架架构](md/concepts/architecture.md) 中详细说明。
 
-完整的设计、适用场景和性能说明见 [框架概览](md/overview.md)。源码位于 [GitHub](https://github.com/runchance/rcmaker-php)，采用 Apache License 2.0。
+<aside class="rc-doc-footer">rcmaker 使用 Apache License 2.0 开源。<a href="https://github.com/runchance/rcmaker-php">查看源代码</a>。旧版分离包已停止维护，历史资料仅供迁移时查阅。</aside>

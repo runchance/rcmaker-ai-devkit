@@ -4,6 +4,19 @@
 
 `.agents/doc/` 是随 AI DevKit 发布的本地文档快照，独立包不依赖也不假设目标项目存在 `official/doc/`。上游框架文档发生变化时，在 AI DevKit 中刷新对应快照，并检查本导航、Skill 引用与文档内容一致。
 
+## 按任务选择文档
+
+| 要完成的工作 | 先读什么 |
+| --- | --- |
+| 理解运行方式与项目文件 | `.agents/doc/md/concepts/architecture.md` |
+| 排查对象复用、Cookie、Session 或异常 | `.agents/doc/md/concepts/lifecycle.md` |
+| 核对 Request、SDB、AutoForm 等常用 API | `.agents/doc/md/reference/api-contracts.md` |
+| 写第一个带数据库查询的接口 | `.agents/doc/md/guides/api-service.md` |
+| 接入 Vue、React、原生页面或现有后台 | `.agents/doc/md/guides/frontend-delivery.md` |
+| 从旧版分离包迁移 | `.agents/doc/md/legacy.md`，再查 `migration.md`；旧框架不继续维护 |
+
+页面和管理后台的技术选型由 [frontend-development](../../frontend-development/SKILL.md) 处理；仅在现有 Pear Admin/Layui 项目或明确选用该方案时读取对应专项 Skill。
+
 ## 入门与总体结构
 
 | 文档 | 何时读取 |

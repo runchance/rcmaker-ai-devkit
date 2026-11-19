@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 246" role="img" aria-labelledby="title desc">
+  <title id="title">HTTP 请求生命周期</title>
+  <desc id="desc">请求依次绑定作用域、匹配应用和路由、执行控制器、保存 Session 与发送响应，最后无条件清理请求状态。</desc>
+  <rect width="1080" height="246" rx="18" fill="#f2f6f2"/>
+  <g font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="34" y="38" font-size="13" letter-spacing="1.3" fill="#527466">ONE REQUEST / ONE SCOPE</text>
+    <g fill="#fff" stroke="#dce7df" stroke-width="1.5">
+      <rect x="32" y="70" width="184" height="122" rx="13"/>
+      <rect x="240" y="70" width="184" height="122" rx="13"/>
+      <rect x="448" y="70" width="184" height="122" rx="13"/>
+      <rect x="656" y="70" width="184" height="122" rx="13"/>
+      <rect x="864" y="70" width="184" height="122" rx="13" fill="#e2f1e8" stroke="#bbddc9"/>
+    </g>
+    <g font-size="14" font-weight="700" fill="#28634f">
+      <text x="50" y="101">01</text><text x="258" y="101">02</text><text x="466" y="101">03</text><text x="674" y="101">04</text><text x="882" y="101">05</text>
+    </g>
+    <g font-size="18" font-weight="650" fill="#1e3a30">
+      <text x="50" y="132">绑定请求作用域</text>
+      <text x="258" y="132">应用与路由</text>
+      <text x="466" y="132">控制器与中间件</text>
+      <text x="674" y="132">保存并发送</text>
+      <text x="882" y="132">finally 清理</text>
+    </g>
+    <g font-size="12.5" fill="#62796e">
+      <text x="50" y="161">Request / Response</text>
+      <text x="258" y="161">Host / Path / Method</text>
+      <text x="466" y="161">当前请求数据</text>
+      <text x="674" y="161">Session → 网络</text>
+      <text x="882" y="161">释放请求引用</text>
+    </g>
+    <g stroke="#699c82" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M216 130 H237 m-8 -6 8 6-8 6"/>
+      <path d="M424 130 H445 m-8 -6 8 6-8 6"/>
+      <path d="M632 130 H653 m-8 -6 8 6-8 6"/>
+      <path d="M840 130 H861 m-8 -6 8 6-8 6"/>
+    </g>
+    <text x="34" y="224" font-size="12.5" fill="#527466">正常返回、提前返回或异常都不能跳过清理。常驻对象不应保留当前用户状态。</text>
+  </g>
+</svg>

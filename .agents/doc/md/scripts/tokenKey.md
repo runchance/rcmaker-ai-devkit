@@ -1,6 +1,6 @@
 # 传统 Token 密钥脚本（备选）
 
-> [!WARNING]
+> **警告：**
 > 本页记录的是传统兼容脚本，随时可能删除。生成 Token 签名密钥请优先运行 `php index.php interact`，选择“生成证书 / Token 签名密钥”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
 本页仅适用于旧项目仍保留 `scripts/tokenKey.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact` 生成签名密钥；以下为旧参数化流程的历史兼容说明。

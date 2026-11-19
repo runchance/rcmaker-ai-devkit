@@ -45,7 +45,7 @@ composer --version
 & ([scriptblock]::Create((irm https://rcmaker.runchance.com/download/install-php.ps1))) -Version 8.5
 ```
 
-> [!TIP]
+> **提示：**
 > 一键脚本从 `https://rcmaker.runchance.com/download/composer` 获取 Composer。构建独立程序所需的 Micro SFX 和源码保护组件仍由 `php index.php interact` 自动处理，不需要手工下载。
 
 ## 创建项目
@@ -205,7 +205,7 @@ irm https://rcmaker.runchance.com/download/composer -OutFile composer
 
 ## 使用系统 PHP
 
-使用自行安装的 PHP 时，需要保证 CLI 环境具备项目依赖的扩展，并且没有禁用 Workerman 启动需要的系统函数。Windows 没有 `pcntl` 和 `posix` 属于正常情况，框架会使用 Windows 启动方式。
+使用自行安装的 PHP 时，需要保证 CLI 环境具备项目依赖的扩展，并且没有禁用 CLI 多进程启动需要的系统函数。Windows 没有 `pcntl` 和 `posix` 属于正常情况，框架会使用 Windows 启动方式。
 
 Linux 启动若提示 `Function [函数名] is not available`，请核对**当前 CLI PHP** 的扩展和 `disable_functions`；不是去修改框架或第三方源码。可先运行 `php --ini`、`php -m` 确认用的是哪套配置。缺失必需函数时程序会以退出码1停止，systemd/部署脚本可以据此识别失败；不应捕获后继续当作启动成功。
 
@@ -246,6 +246,14 @@ getenv
 
 ## 按功能检查扩展
 
+2026-11-05 已在 Ubuntu 24 实测官网下载的 **Linux x86_64 PHP 8.5.12 CLI 与 Micro**：均内置 `pdo_pgsql` 和 Imagick 3.8.1。PostgreSQL 实际读写、SDB、自动表单，以及普通/源码加密二进制均通过；Imagick 的 PNG、JPEG、WebP 编解码和缩放裁剪通过。这是对应构建的验证结果，不代表其他平台或旧缓存也相同。
+
+可先检查当前 CLI：
+
+```shell
+php -r "echo json_encode(['pdo'=>PDO::getAvailableDrivers(),'imagick'=>extension_loaded('imagick')], JSON_PRETTY_PRINT);"
+```
+
 能启动框架不代表已经具备所有组件需要的扩展。图形验证码需要 GD、FreeType 和选定图片格式；默认滑块背景为 JPEG、拼图为 PNG。独立 PHP 与 Micro 在不同平台上的编译能力可能不同，不能只检查 `php -m` 里有没有 `gd`：
 
 ```shell
@@ -255,6 +263,8 @@ php -r "echo extension_loaded('gd') ? json_encode(gd_info(), JSON_PRETTY_PRINT) 
 使用这些功能前确认 `FreeType Support`、`JPEG Support`、`PNG Support`。只有 PNG 的 GD 可以完成部分 PNG 操作，但不能生成文字验证码或读取默认 JPEG 滑块背景；可为滑块配置自有 PNG 背景，不能因此假定文字验证码也可用。完整配置见[本地验证码](md/module/captcha.md)。
 
 数据库、Redis 等扩展也按实际业务检查；SQLite/File 开发环境可用，不代表 MySQL/PostgreSQL/Redis 正式环境的客户端会自动安装。更换 CLI 的扩展不会改变已有 `.bin` / `.exe`，交付前应使用目标 Micro 重新构建并实际执行验证。
+
+如果项目 `build/` 下留有旧的离线 Micro SFX，同名缓存可能继续被构建器复用；需更新该文件，或移出旧缓存后重新构建。Imagick 不替代验证码使用的 GD，格式列表中出现 PDF/SVG 也不等于外部委托程序、字体和安全策略都已具备。
 
 ## 更新 PHP
 
@@ -281,7 +291,7 @@ php -v
 composer --version
 ```
 
-> [!IMPORTANT]
+> **重要：**
 > 更新的是当前机器的 PHP CLI，不会改变已经生成的 `.bin` 或 `.exe`。更新独立程序内置的 PHP 时，需要获取更新后的 PHP 8.5 Micro SFX 并重新构建；构建器会复用已有资源，升级前先确认构建日志中的资源来源和目标版本，不要把重新构建等同于自动升级运行时。
 
 全部平台、架构和 ZIP 命名见 [独立 PHP CLI 下载](md/download.md)。旧式 `php85`、`php85_aarch64` 或 `php85.zip` 地址已经停用。

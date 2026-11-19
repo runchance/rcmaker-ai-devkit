@@ -1,6 +1,6 @@
 # 传统 PHP 加密脚本（备选）
 
-> [!WARNING]
+> **警告：**
 > 本页记录的是传统兼容脚本，随时可能删除。PHP 文件、目录加密和单文件程序生成请优先运行 `php index.php interact`，选择“加密 PHP 文件或目录”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
 本页仅适用于旧项目仍保留 `scripts/encryptPhp.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact`；以下仅为旧 CI 或独立 PHP 加密流程的历史兼容说明。
@@ -15,7 +15,7 @@
 
 Windows AArch64 暂未提供。当前下载仓库提供 PHP 8.5 系列运行时和 Micro SFX，运行新版框架时实际版本不得低于 8.5.12；旧版选项不代表框架支持旧 PHP。
 
-> [!IMPORTANT]
+> **重要：**
 > 该脚本执行加密机平台和架构对应的 `rcmakerbeast`。加密后的 PHP 载荷不区分平台；`--platform`、`--arch` 用于选择可选的独立 PHP、Micro SFX 和最终单文件程序格式，因此可以在一台构建机上为多个受支持平台生成产物。
 
 ## 环境要求

@@ -88,7 +88,7 @@ access_secret_key = "填入第一次生成的随机密钥"
 refresh_secret_key = "填入第二次生成的随机密钥"
 ```
 
-> [!WARNING]
+> **警告：**
 > 上面的中文是占位说明，不是可用密钥。不要把 `random_bytes()` 放进配置文件每次启动重新生成；同一服务的所有进程和节点必须使用相同、稳定的配置。密钥不要提交到公开仓库。
 
 常用配置项说明：
@@ -147,7 +147,7 @@ php index.php interact
 
 若 Windows 独立 PHP 提示找不到 OpenSSL 配置，请在交互提示中填写有效的 `openssl.cnf` 路径；不是 JWT 密钥格式错误。密钥文件在进程内缓存，更换文件内容后应重启相关 APP 进程组。
 
-> [!WARNING]
+> **警告：**
 > `scripts/tokenKey.php` 仅作为传统兼容入口保留，随时可能删除。尚未迁移的自动化流程可查阅 [传统 Token 密钥脚本](md/scripts/tokenKey.md)，新项目不要依赖该脚本。
 
 生成成功后会在 `ssl` 目录下得到 `.key` 和 `.pub` 文件，例如：

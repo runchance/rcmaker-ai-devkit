@@ -8,7 +8,7 @@ rcmaker 内置跨平台交互式控制台，可以通过逐级菜单完成二进
 php index.php interact
 ```
 
-> [!IMPORTANT]
+> **重要：**
 > `interact` 是构建、加密、服务管理、签名密钥和 AI DevKit 管理的推荐入口，由框架内的 `RC\Cli` 类独立实现，不会调用或包含 `scripts/*.php`。传统脚本只作为兼容备选，随时可能删除；新项目和新自动化流程不应依赖 `scripts/*.php`。
 
 ## 主菜单
@@ -83,10 +83,10 @@ NO_COLOR=1 php index.php interact
 
 Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build\rcmaker.exe`，两种方式都等同于 `build\rcmaker.exe start`。框架会在 Windows 独立程序输出 Banner 前把进程代码页切换为 UTF-8，中文配置无需转成 GBK。
 
-> [!IMPORTANT]
+> **重要：**
 > 所有目标平台的 Phar Stub 都使用 `index.php`。Windows 启动与子进程管理由框架内的 `RC\Cli\WindowsRuntime` 接管，构建器默认排除已废弃的 `windows.php`，因此更新框架包即可同步 Windows 启动逻辑。
 
-> [!NOTE]
+> **说明：**
 > Windows AArch64 暂未提供。源码加密使用构建机平台和架构对应的 `rcmakerbeast`，加密载荷本身不区分平台；Micro SFX 按目标平台和架构选择，因此启用加密后也可以跨平台、跨架构构建。
 
 构建器默认只收集运行所需内容，以下文件不会进入单文件程序：
@@ -127,7 +127,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 框架内的 `RC\Cli\EncryptPhp` 会拒绝危险路径组合。例如，输出目录不能是输入目录的祖先，避免覆盖操作误删源代码。原地加密必须明确启用覆盖。
 
-> [!IMPORTANT]
+> **重要：**
 > 源码加密会执行当前构建机平台和架构对应的 `rcmakerbeast`，加密结果可以交付到其他受支持平台。请先保留源码备份，并在目标平台验证加密结果后再交付。
 
 ## Linux systemd 服务
@@ -160,7 +160,7 @@ ExecStop="/home/rcmaker/build/rcmaker.bin" stop
 
 当前交互工具使用 Type=simple，让 systemd 直接监督前台主进程，所以 ExecStart 不带 -d，也不生成 RemainAfterExit=yes。旧 Type=forking 模板不能只删除或添加 -d 来混用；升级已有服务时重新注册，并检查 systemctl cat 服务名中的实际内容。注册只启用开机启动，不会立刻启动服务；启动后查看 systemctl status 和 journalctl。
 
-> [!NOTE]
+> **说明：**
 > systemd 的 `WorkingDirectory` 不能用命令行引号包裹。为兼容不同版本的 systemd，交互工具会拒绝包含空格、引号或反斜杠的项目路径；遇到这种情况，请先把项目移动到常规 Linux 绝对路径后再注册服务。
 
 ## Token 签名密钥
@@ -201,7 +201,7 @@ data/rcmaker-ai-devkit-backup/{时间}-{随机值}/
 
 安装成功后，手工放入的离线 ZIP 会保留，确认结果无误后可以删除。DevKit 的 Release 包不含仓库 `README.md`，不会覆盖 rcmaker 项目的说明文件。
 
-> [!TIP]
+> **提示：**
 > 网络不可用或 GitHub 下载失败时，访问 [Releases](https://github.com/runchance/rcmaker-ai-devkit/releases)，下载 `rcmaker-ai-devkit.zip`，放到项目根目录后重新执行 `php index.php interact`，再次选择 `5` 即可离线安装。
 
 ## 平台差异

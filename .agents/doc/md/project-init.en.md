@@ -17,7 +17,7 @@ Allow the Composer plugin, then confirm the proposed files. Open `http://127.0.0
 
 On Windows, initialization also creates `windows.bat`, a double-click wrapper for `php index.php start`. It prefers a project-local php.exe, otherwise PHP from PATH. Linux/macOS do not generate it. Existing launchers are kept.
 
-Generated `.env` contains only `app.debug`, `workerman.listen` and `workerman.count`. Missing options use the PHP configuration defaults: SQLite, file cache and file sessions, without external services. `.env.example` remains the complete reference; copy individual settings as needed rather than the entire example. Developer-owned Banner settings, routes, middleware and application/process structure remain in their PHP configuration files, listed at the end of the example.
+The generated `.env` contains only the debug setting, a loopback listening address, and a single process by default. Keep the generated option names rather than rewriting them manually. Missing options use the PHP configuration defaults: SQLite, file cache and file sessions, without external services. `.env.example` remains the complete reference; copy individual settings as needed rather than the entire example. Banner, route, middleware and process settings remain in their PHP configuration files.
 
 ## Manual Initialization
 

@@ -2,7 +2,7 @@
 
 [简体中文](md/windows.md)
 
-Start with `php index.php start`. Windows uses independent PHP processes and native shared listening sockets, without fork or an HTTP proxy. Linux continues to use native Workerman fork behavior.
+Start with `php index.php start`. Windows uses independent PHP processes and native shared listening sockets, without fork or an HTTP proxy. Linux continues to use the CLI fork model.
 
 Set `windows_count` independently for the main group in `config/worker.php`, and for each custom group in `config/process.php`:
 
@@ -15,7 +15,7 @@ Set `windows_count` independently for the main group in `config/worker.php`, and
 ],
 ```
 
-The main group's default config uses `rcEnv('workerman.windows_count', 1)`. Set `windows_count = 2` under `[workerman]` in `.env` for two main replicas. For the custom example, set `api_windows_count = 2` under `[process]`. Custom environment names come from explicit config calls, not automatic group-name inference. Both replicas accept connections on the group's port; IDs are `0` and `1`. Application binding still uses `bind_process => RC_APP_API`.
+Set the main group's `windows_count` in `config/worker.php` (for example, `'windows_count' => 2`). For the custom group shown above, set `api_windows_count = 2` under `[process]` in `.env`. Custom environment names come from explicit configuration calls, not automatic group-name inference. Both replicas accept connections on the group's port; IDs are `0` and `1`. Application binding still uses `bind_process => RC_APP_API`.
 
 **Backward compatibility:** missing `windows_count` means one Windows replica per group. Linux `count` is not reused implicitly. Custom groups do not inherit the main group's `windows_count`. Listening groups with multiple replicas require ext-sockets and the Windows WSAPROTOCOL_INFO export/import/release functions. A missing capability is an explicit startup error. Non-listening background workers do not need socket sharing. The file monitor must have one replica.
 

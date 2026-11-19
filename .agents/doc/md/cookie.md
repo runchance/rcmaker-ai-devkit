@@ -13,7 +13,7 @@ $response->cookie('region', 'local', null, '/', '', false, true, 'Lax');
 return $response;
 ```
 
-`cookie(name, value, maxAge, path, domain, secure, httpOnly, sameSite)` 使用相对秒数，Workerman 与框架 FPM 响应入口保持一致：
+`cookie(name, value, maxAge, path, domain, secure, httpOnly, sameSite)` 使用相对秒数，CLI 常驻服务与 FPM 响应入口保持一致：
 
 | maxAge | 含义 |
 | --- | --- |
@@ -44,9 +44,9 @@ $req->SC(['legacy' => 'on'], 3600, '/', '', false, true);
 return $req->json(['queued' => true]);
 ```
 
-这段只展示 Workerman 下的旧写法；普通 FPM 应传绝对到期时间，不能原样跨模式复制：
+这段只展示 CLI 常驻模式下的旧写法；普通 FPM 应传绝对到期时间，不能原样跨模式复制：
 
-| 旧 helper 的 expires | Workerman | FPM |
+| 旧 helper 的 expires | CLI 常驻 | FPM |
 | --- | --- | --- |
 | 0 / 省略 | 会话 Cookie | 会话 Cookie |
 | 正整数 | 相对秒数 | Unix 时间戳 |

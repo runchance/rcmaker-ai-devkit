@@ -4,12 +4,14 @@
 
 数据库配置文件为 `./config/db.php`，具体连接参数通常通过 `./.env` 覆盖。
 
-新项目复制 `.env.example` 后，默认选择内置 Medoo + SQLite，不需要数据库服务器。SQLite 默认文件为 `phar_path() . '/data/database/rcmaker.sqlite'`，父目录自动创建；已有外部 `RCMAKER.db` 优先保留，显式 `sqlite.database` 优先于默认路径。`data/` 是持久数据，不随清理 `runtime/` 删除，二进制默认也不把它打包进去。下面的多驱动配置用于按需切换，不表示所有数据库都需要安装。
+新项目由初始化器创建最小 `.env`，`.env.example` 仅供查阅和按需摘取配置；默认选择内置 Medoo + SQLite，不需要数据库服务器。SQLite 默认文件为 `phar_path() . '/data/database/rcmaker.sqlite'`，父目录自动创建；已有外部 `RCMAKER.db` 优先保留，显式 `sqlite.database` 优先于默认路径。`data/` 是持久数据，不随清理 `runtime/` 删除，二进制默认也不把它打包进去。下面的多驱动配置用于按需切换，不表示所有数据库都需要安装。
 
-> [!IMPORTANT]
+> **重要：**
 > Windows 开发可以使用 SQLite，Linux 生产可以切换到 MySQL 或 PostgreSQL。连接和驱动只在 `.env`、`config/db.php` 与 bootstrap 中配置，业务代码不要写死 DSN、驱动名或连接地址。查询优先使用 AutoForm、SDB 等框架能力；确需厂商专用 SQL 时应隔离差异，并在实际生产数据库上验证锁、事务、排序、大小写与类型转换行为。
 
 > **先确认 PHP 驱动：** SQLite、MySQL、PostgreSQL 的 PDO 连接分别需要对应驱动，可用 `PDO::getAvailableDrivers()` 检查。`pgsql` 扩展不能代替 `pdo_pgsql`。二进制使用目标 Micro 自带的扩展，构建机启用的扩展不会自动打进程序；部署前也要在目标程序中验证。
+
+> 官网 2026-11-05 的 Linux x86_64 CLI / Micro 已实测具备 `pdo_pgsql`，框架 SDB、自动表单、事务及加密二进制的 PostgreSQL 访问通过。不要把旧运行时缺少该驱动的结论用于新版；使用其他平台或旧缓存时仍先检查。[运行时验证范围](md/install.md#按功能检查扩展)。
 
 <details>
 <summary>展开：多驱动配置结构（按需参考，不必全部启用）</summary>

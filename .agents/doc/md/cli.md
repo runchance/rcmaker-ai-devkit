@@ -68,25 +68,19 @@ php index.php reload
 
 > 以 debug 方式启动时，代码中的 `echo`、`var_dump`、`print` 等输出会直接显示在终端。
 
-> 以 daemon 方式启动后，代码中的 `echo`、`var_dump`、`print` 等输出会默认重定向到 `./runtime/logs/RC_Workerman(Swoole).log`。
+> 以 daemon 方式启动后，标准输出会按服务日志配置重定向。具体文件位置请查看 `config/worker.php` 中的 `stdout_file`。
 
 ## 启动 Banner
 
-`config/app.php` 中 `cli_banner=true` 时，框架使用 Workerman 5.x 风格的默认启动 Banner。这个开关不读取 `.env`；项目可以在 `config/banner.php` 预设产品名称、版本、多行颜色、运行变量和可选进程列表，完整说明参考 [启动 Banner](md/banner.md)。
+`config/app.php` 中 `cli_banner=true` 时，框架显示默认的 rcmaker 启动信息。项目可以在 `config/banner.php` 自定义名称、版本、颜色与进程列表。具体设置见 [启动界面](md/banner.md)。
 
 ## 支持库
 
-### Workerman
+### 默认 CLI 模式
 
-Workerman 依赖已内置。
+新项目默认使用内置 CLI 常驻服务，直接执行 `php index.php start` 即可。监听地址、进程数、日志路径等在 `config/worker.php` 中维护。
 
-在 `./config/app.php` 或 `.env` 中配置：
-
-```ini
-app.cli_frame = workerman
-```
-
-Workerman 配置文件为 `./config/worker.php`。
+只有需要切换运行模式时，才修改 `config/app.php` 中的 `cli_frame` 及对应配置。
 
 ### Swoole
 
@@ -110,7 +104,7 @@ Swoole 支持异步和协程模式，默认使用协程模式。协程模式下�
 swoole.coroutine = false
 ```
 
-## Workerman 命令
+## 服务管理命令
 
 当以 daemon 方式启动项目后，支持以下命令：
 

@@ -1,6 +1,6 @@
 # 传统二进制脚本（备选）
 
-> [!WARNING]
+> **警告：**
 > 本页记录的是传统兼容脚本，随时可能删除。构建单文件可执行程序请优先运行 `php index.php interact`，选择“构建二进制可执行文件”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
 
 本页仅适用于旧项目仍保留 `scripts/buildBin.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact`。旧脚本可合并代码、依赖和 PHP Micro；以下仅为历史兼容说明。
@@ -24,7 +24,7 @@
 - 启用 `curl`，或设置 `allow_url_fopen=1`
 - 使用 `--encrypt` 时，需要有当前宿主平台和架构对应的 `rcmakerbeast`
 
-> [!IMPORTANT]
+> **重要：**
 > `--platform`、`--arch` 始终表示最终程序的目标环境。启用加密时，脚本执行宿主平台和架构对应的 `rcmakerbeast`，再与目标平台的 Micro SFX 组合；加密载荷不区分平台，因此支持跨平台、跨架构加密构建。
 
 ## 命令格式
@@ -116,7 +116,7 @@ php -d phar.readonly=0 ./scripts/buildBin.php \
 
 > `data/` 保存外置数据库、运行时技能和业务资料，框架原生 `interact` 与本传统脚本都会默认排除整个目录。二进制部署时应把需要的 `data/` 内容放在可执行文件旁，并通过 `phar_path() . '/data'` 读取。
 
-> [!WARNING]
+> **警告：**
 > 传统脚本与框架 `interact` 的安全收集规则不完全相同：旧脚本不会自动排除 `.env`、根目录 `RCMAKER.db` 等文件，需要逐项显式排除（包括数据库的 `-wal`、`-shm`、`-journal` 文件）。新项目和升级后的发布优先使用 `php index.php interact`，并保留所用组件的许可证和版权声明。
 
 默认规则不会笼统排除业务 JSON、YAML、证书、模板、`public/` 资源或 `.env`。如需把 `.env` 外置，应使用 `--exclude-files=.env`，并在部署时将它放到可执行程序旁。持续维护的框架原生构建策略见 [交互式项目工具](md/interact.md#构建二进制程序)。
@@ -133,7 +133,7 @@ php -d phar.readonly=0 ./scripts/buildBin.php \
 6. 依次拼接 Micro SFX、自定义 ini 头和 Phar
 7. 清理中间文件，只保留最终可执行程序
 
-所有平台的 Phar Stub 都使用 `index.php`。Windows Micro EXE 以 `micro` SAPI 运行，并把可执行文件所在目录作为工作目录；框架内的 `RC\Cli\WindowsRuntime` 会从 Phar 运行路径解析当前 `.exe`，再通过内部子进程参数分别派生主 APP、自定义 APP 和普通进程，避免 Workerman 在一个 Windows PHP 进程中初始化多个 Worker。已废弃的 `windows.php` 默认不进入产物；`index.php` 不能通过 `--exclude-files` 排除，否则构建会在生成 Phar 前明确失败。
+所有平台的 Phar Stub 都使用 `index.php`。Windows Micro EXE 以 `micro` SAPI 运行，并把可执行文件所在目录作为工作目录；框架内的 `RC\Cli\WindowsRuntime` 会从 Phar 运行路径解析当前 `.exe`，再通过内部子进程参数分别派生主 APP、自定义 APP 和普通进程，避免在同一个 Windows PHP 进程中重复初始化多个监听服务。已废弃的 `windows.php` 默认不进入产物；`index.php` 不能通过 `--exclude-files` 排除，否则构建会在生成 Phar 前明确失败。
 
 脚本会从框架资源服务自动获取所需 ZIP。每个 ZIP 都会通过 `ZipArchive` 校验只能包含一个预期文件；内部地址和文件名不属于公开接口，请勿依赖。
 
@@ -156,9 +156,9 @@ Windows：
 build\rcmaker.exe
 ```
 
-独立程序没有参数时等同于前台执行 `start`。Windows 产物可以直接双击，框架会在输出 Banner 前将进程代码页切换为 UTF-8，避免中文在传统控制台中显示为乱码。Linux 和 macOS 仍可显式使用 `start -d`、`status`、`stop`、`reload` 等 Workerman 命令；Windows 独立程序由框架监督器以前台方式管理进程。
+独立程序没有参数时等同于前台执行 `start`。Windows 产物可以直接双击，框架会在输出 Banner 前将进程代码页切换为 UTF-8，避免中文在传统控制台中显示为乱码。Linux 和 macOS 仍可显式使用 `start -d`、`status`、`stop`、`reload` 等服务管理命令；Windows 独立程序由框架监督器以前台方式管理进程。
 
-> [!WARNING]
+> **警告：**
 > 可执行程序只能在对应平台和架构运行。更新代码后需要重新打包并重启，不支持通过 `reload` 把外部源码热更新进已生成的单文件程序。
 
 默认情况下，程序直接读取 PHAR 内的 `public/` 和 `view/`，无需把静态文件复制到可执行程序旁。运行时日志和临时文件写到可执行程序所在目录的 `runtime/`，外部 `.env` 也放在可执行程序同目录。

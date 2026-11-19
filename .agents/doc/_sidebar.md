@@ -2,16 +2,25 @@
 - [框架概览](md/overview.md)
 - <a href="/" target="_self">官网首页</a>
 
-- 快速开始
+- 开始使用
 
   - [5 分钟开始](md/quick-start.md)
   - [安装与启动](md/install.md)
   - [项目初始化](md/project-init.md)
-  - [老项目迁移](md/migration.md)
-  - [升级前先看](md/upgrade.md)
-  - [简单示例](md/demo.md)
   - [目录结构](md/directory.md)
-  - [独立 PHP CLI 下载](md/download.md)
+
+- 框架与运行
+
+  - [框架架构](md/concepts/architecture.md)
+  - [请求处理](md/concepts/lifecycle.md)
+  - [多应用与进程组](md/app-process.md)
+  - [CLI 运行](md/cli.md)
+
+- 开发实例
+
+  - [完成一个查询 API](md/guides/api-service.md)
+  - [前端接入与交付](md/guides/frontend-delivery.md)
+  - [常用接口](md/reference/api-contracts.md)
 
 - Web 开发
 
@@ -23,30 +32,28 @@
   - [中间件](md/middleware.md)
   - [视图与模板](md/view.md)
   - [静态文件](md/static.md)
-  - [Session](md/session.md)
-  - [Cookie](md/cookie.md)
   - [异常处理](md/exception.md)
   - [日志](md/log.md)
 
-- 数据与任务
+- 数据与身份
 
   - [数据库配置](md/db/config.md)
   - [支持库及用法](md/db/frame.md)
   - [统一语法 SDB](md/db/sdb.md)
   - [模型](md/db/model.md)
   - [Redis](md/db/redis.md)
+  - [Token 与鉴权](md/module/token.md)
+  - [Session](md/session.md)
+  - [Cookie](md/cookie.md)
+  - [缓存](md/module/cache.md)
   - [GlobalData 共享状态](md/db/globaldata.md)
   - [MongoDB](md/db/mongo.md)
-  - [空间查询 SQL 示例](md/ttt.md)
-  - [队列与消费](md/queue.md)
 
 - 常用组件
 
   - [验证器](md/module/validation.md)
   - [自动表单](md/module/autoform.md)
   - [分页](md/module/paginator.md)
-  - [缓存](md/module/cache.md)
-  - [令牌与鉴权](md/module/token.md)
   - [验证码](md/module/captcha.md)
   - [邮件](md/module/mailer.md)
   - [短信验证码](md/module/sms.md)
@@ -59,7 +66,7 @@
   - [Curl](md/module/curl.md)
   - [助手函数](md/Helper.md)
 
-- 运行与部署
+- 运行与交付
 
   - [PHP-CLI 模式](md/cli.md)
   - [启动 Banner](md/banner.md)
@@ -76,13 +83,15 @@
     - [TCP](md/process/tcp.md)
     - [WebSocket](md/process/websocket.md)
     - [Text](md/process/text.md)
+  - [队列与消费](md/queue.md)
 
-- 项目交付
-
-  - [交互式项目工具（推荐）](md/interact.md)
-  - [按需打包与体积精简](md/build-components.md)
+  - [交互式项目工具](md/interact.md)
+  - [按需打包](md/build-components.md)
   - [静态资源加密](md/static-encryption.md)
-  - [传统二进制脚本（兼容）](md/scripts/buildBin.md)
-  - [传统加密脚本（兼容）](md/scripts/encryptPhp.md)
-  - [传统服务脚本（兼容）](md/scripts/systemd.md)
-  - [传统密钥脚本（兼容）](md/scripts/tokenKey.md)
+  - [独立 PHP CLI 下载](md/download.md)
+  - [升级前检查](md/upgrade.md)
+
+- 历史参考
+
+  - [旧版迁移与历史脚本](md/legacy.md)
+  - [旧项目迁移手册](md/migration.md)

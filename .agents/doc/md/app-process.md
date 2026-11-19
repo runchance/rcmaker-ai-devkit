@@ -12,7 +12,7 @@
 └── RC_STATIC           处理 website 静态应用
 ```
 
-> [!TIP]
+> **提示：**
 > 应用进程组仍然使用完整的 rcmaker 请求链，包括路由、中间件、控制器、Session、异常处理和静态文件。它与配置了 `handler` 的普通 HTTP 自定义进程不是同一种进程。
 
 ### 两个配置入口
@@ -237,7 +237,7 @@ public/website/index.html
 
 `static_only=true` 表示文件未命中时直接返回 404，不再执行控制器、自定义动态路由或 PHP 静态文件。它适合文档站、H5、前端构建产物和纯资源服务。
 
-> [!IMPORTANT]
+> **重要：**
 > 目录存在不代表根路径一定可访问。访问 `/` 时，目录下必须存在 `index_default` 指定的文件；默认值是 `index.html`。
 
 如果应用还需要执行 API 或控制器，不要开启 `static_only`：
@@ -320,7 +320,7 @@ http://admin.rcmaker.com
 
 ### 进程组配置参数
 
-APP 进程组默认继承当前运行引擎的主配置：Workerman 继承 `config/worker.php`，Swoole 继承 `config/swoole.php`。进程组中的同名配置会覆盖主配置。
+APP 进程组默认继承当前运行引擎的主配置：默认 CLI 模式使用 `config/worker.php`，协程模式使用 `config/swoole.php`。进程组中的同名配置会覆盖主配置。
 
 | 参数 | 说明 |
 | --- | --- |
@@ -367,14 +367,14 @@ Windows 没有 fork，同组设置多个 `windows_count` 副本时，每个副�
 
 | 运行方式 | 支持情况 |
 | --- | --- |
-| Workerman CLI | 支持独立 APP 进程组。 |
+| 默认 CLI 模式 | 支持独立 APP 进程组。 |
 | Swoole 协程模式 | 支持，每个 APP 监听地址使用独立进程池。 |
 | Swoole 非协程模式 | 不支持独立 APP 进程组，框架会拒绝启动。 |
 | PHP-FPM / PHP-MOD | 不启动 `config/process.php`，绑定到自定义进程组的应用不会由 FPM 主请求入口处理。 |
 
 Windows 可通过 `windows_count` 显式启用多进程，旧配置仍保持每组一个副本；见[Windows 多进程](md/windows.md)。稳定资源治理和正式部署仍优先使用 Linux。
 
-> [!IMPORTANT]
+> **重要：**
 > Windows 单进程运行通过，只能说明本地开发流程可用，不能替代 Linux 多进程验证。不要用静态属性、全局数组、单例字段或本地临时文件保存需要跨请求、跨 Worker 共享的状态；这类状态应交给框架 Cache、Redis、Session 或数据库组件。进程数、端口、驱动和连接信息应通过 `.env` 与配置文件切换，不要写进业务代码。上线前请在 Linux 的实际进程组和进程数下验证并发、状态共享与重启行为。
 
 ### 常见问题

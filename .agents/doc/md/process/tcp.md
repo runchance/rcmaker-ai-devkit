@@ -32,8 +32,8 @@ class Tcp
     /** 框架注入；新示例不混用退役中的 Swoole 接收循环。 */
     public function __construct($type, $worker, $timer)
     {
-        if ($type !== 'workerman') {
-            throw new \LogicException('This example requires Workerman.');
+        if ($type === 'swoole') {
+            throw new \LogicException('This example requires the default CLI mode.');
         }
     }
 

@@ -57,7 +57,7 @@ Use existing `public_path()` rules. `public/` and `config/` are included in bina
 
 ## Measured Impact
 
-On 2026-11-05, a dedicated Ubuntu host ran PHP 8.5.12 / Workerman 5.2.3 with one APP worker, 32 concurrent connections, two pinned PHP/curl-multi clients and three alternating rounds. All approximately 1.24 million timed responses across 36 samples matched; no HTTP/client errors occurred. Results include the per-process cipher-capability check optimization. Median RPS:
+On 2026-11-05, a dedicated Ubuntu host ran PHP 8.5.12 / rcmaker CLI runtime with one APP worker, 32 concurrent connections, two pinned PHP/curl-multi clients and three alternating rounds. All approximately 1.24 million timed responses across 36 samples matched; no HTTP/client errors occurred. Results include the per-process cipher-capability check optimization. Median RPS:
 
 | Asset | Plain/preloaded | Encrypted/preloaded | Plain/live | Encrypted/live |
 | --- | ---: | ---: | ---: | ---: |

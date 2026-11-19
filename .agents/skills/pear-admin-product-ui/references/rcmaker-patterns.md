@@ -2,9 +2,9 @@
 
 Read this reference when working in the RCMaker project or a Pear Admin project with comparable shared helpers. Adapt names to the local project; do not copy endpoints or business fields blindly.
 
-## Required console architecture
+## 示例：需要隔离时的独立静态 APP
 
-For a new RCMaker management console, keep the static frontend outside the main APP process group:
+This configuration is for a console that requires its own port, worker count, restart boundary, or memory budget. It is not required solely because the frontend uses Pear Admin. Smaller projects may keep static pages in the main APP group, following the application's existing layout.
 
 ```php
 // Inside config/app.php's 'app' array, not at the returned file root.
@@ -36,7 +36,7 @@ For a new RCMaker management console, keep the static frontend outside the main 
 ],
 ```
 
-The names, domain, directory and port are examples; preserve local naming and choose an unused internal port. The following boundaries are mandatory:
+The names, domain, directory and port are examples; preserve local naming and choose an unused internal port. When this separate-group design is selected, check these boundaries:
 
 - `bind_process` exactly matches the `type=app` process-group key;
 - the static group does not share the main APP port through `reusePort`;
@@ -46,9 +46,9 @@ The names, domain, directory and port are examples; preserve local naming and ch
 - where preload is enabled, selected extensions cover actual shell assets while large media and unused demo files remain disk-served; document any resource-budget exception rather than silently disabling preload;
 - startup logs are checked after a full restart. If preload reports `reason=time_limit` before the core set is complete, increase `admin.static_preload_time_limit` or narrow the extension set deliberately.
 
-Linux performs global preload before fork and APP workers inherit it through copy-on-write. Windows cannot fork and preloads according to application/process ownership. Do not compensate for either platform by binding the console back to the main APP group.
+Linux performs global preload before fork and APP workers inherit it through copy-on-write. Windows cannot fork and preloads according to application/process ownership. If the project remains on the main APP group, use the main group's resource budget and do not add a separate topology without authorization.
 
-The backend API may use the main API application or its own API APP group, but it remains separate from the static console process. New management APIs default to RCMaker JWT:
+The backend API may share the main APP group or use a dedicated API group. Frontend separation does not determine its process topology; endpoint authorization remains server-side. Where the project uses RCMaker JWT, for example:
 
 ```php
 // Login: issue access and refresh tokens with the admin guard.

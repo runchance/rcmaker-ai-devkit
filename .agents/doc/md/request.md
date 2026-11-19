@@ -76,7 +76,7 @@ return $req->json(['file' => $name])->withStatus(201);
 
 不能按 getUploadName() 拼接保存路径，也不把可变上传写进可能只读的 PHAR public。客户端扩展名不可信，mime 检查实际内容，image 只是图片元数据检查，不是完整安全扫描。业务继续限制访问权限、配额及存储目录执行权限。
 
-多文件保留字段和下标结构，不能假定一个字段永远只有单个对象；校验方式见[验证器与上传](md/module/validation.md)。Workerman 请求大小受所属主/独立 APP 的 max_package_size 限制，FPM 另受 upload_max_filesize / post_max_size 限制。当前请求内完成保存，不在异步任务里持有临时上传对象。
+多文件保留字段和下标结构，不能假定一个字段永远只有单个对象；校验方式见[验证器与上传](md/module/validation.md)。CLI 服务的请求大小受所属主/独立 APP 的 max_package_size 限制，FPM 另受 upload_max_filesize / post_max_size 限制。当前请求内完成保存，不在异步任务里持有临时上传对象。
 
 ## 路由信息与自定义上下文
 
@@ -91,11 +91,11 @@ return $req->json(['trace' => $req->requestTrace]);
 
 ## 原生接口
 
-Workerman 下，框架会复用标准请求已经解析的方法、头部和路由键。缓存只包含原始 HTTP 请求的定位信息，不保存用户身份、Session、控制器结果或进程绑定；认证、中间件和业务逻辑仍逐次执行。业务继续使用 `$req->method()`、`header()`、`path()` 等公开接口，不直接读取或改写内部解析字段。
+CLI 服务中，框架会复用标准请求已经解析的方法、头部和路由键。缓存只包含原始 HTTP 请求的定位信息，不保存用户身份、Session、控制器结果或进程绑定；认证、中间件和业务逻辑仍逐次执行。业务继续使用 `$req->method()`、`header()`、`path()` 等公开接口，不直接读取或改写内部解析字段。
 
 自定义请求子类的公开方法仍会正常调用，不因这项优化被标准请求的缓存替代。长连接也不代表请求对象可以跨请求保存用户状态。
 
-Workerman 中确需读取底层能力时：
+CLI 服务中确需读取底层能力时：
 
 ```php
 $uri = $req->raw('uri');
