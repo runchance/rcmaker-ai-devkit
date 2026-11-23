@@ -44,6 +44,8 @@ rcmaker AI DevKit 为 AI 提供一套随项目分发的开发上下文：
 | `.github/copilot-instructions.md` | GitHub Copilot 项目规则 |
 | `.cursor/rules/rcmaker.mdc` | Cursor 项目规则 |
 
+开发模型可以从 [项目目录与文件约定](.agents/skills/rcmaker-development/references/project-layout.md) 直接查应用、公共代码、普通函数、ORM、测试与日志的位置。构建 rcmaker v1.1.0 的桌面程序时，使用 [本地桌面手册](.agents/doc/md/desktop.md) 核对静态首页、目标平台和交付目录。
+
 ### 安装
 
 用于 PHP 8.5.12 或更高版本、已初始化的 `runchance/rcmaker-php` 项目。还没有项目时，先按[项目初始化](https://rcmaker.runchance.com/doc/#/md/project-init)执行 Composer 安装和初始化，不另下载旧项目壳。

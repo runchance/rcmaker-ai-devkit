@@ -56,6 +56,10 @@ rcmaker_access_[index]_2026-11-03.log
 
 监听协议无认证，只用于受控内部通信，不能开放公网。建议本机数字 IP；端口冲突时修改现有 logger_listen 并重启相关进程。日志保留、轮转与磁盘配额由部署环境管理。
 
+## Desktop 启动日志
+
+窗口启动错误写入 `runtime_path() . '/logs/desktop.log'`，例如目标扩展缺失或首页没有就绪。macOS 的 `.app` 和 `.bin` 都从外层交付目录读取并使用 `runtime/`。见 [打包桌面应用](md/desktop.md)。
+
 ## 观测
 
 ```php

@@ -30,7 +30,7 @@
 | 中间件 | 实现统一放 `support/middleware`；全局、应用和静态归属配置在 `config/middleware.php` | `middleware.md` |
 | 视图 | `config/view.php`, `view/` | `view.md` |
 | 数据库 | `config/db.php`, `.env [db]` | `db/config.md`, `db/frame.md` |
-| 模型 | `apps/<app>/model` | `db/model.md` |
+| 业务函数、普通类和 ORM 模型 | 应用专用在 `apps/<app>/model/`，共享代码在 `support/model/` | `db/model.md`、[目录约定](project-layout.md) |
 | Redis | `config/redis.php` | `db/redis.md` |
 | Session | `config/session.php` | `session.md` |
 | 缓存 | `config/cache.php` | `module/cache.md` |
@@ -43,7 +43,7 @@
 | 混合运行 | Web 入口 + CLI 服务 | `mix.md` |
 | SSL/HTTPS | Worker/Swoole/进程 context | `ssl.md` |
 | 静态资源 | `public/`, 应用 `document_root` | `static.md`, `static-directory.md` |
-| 打包、加密与交付 | `RC\Cli`, `php index.php interact` | `interact.md`；`scripts/` 文档仅为随时可能删除的兼容备选 |
+| CLI、Desktop 与加密交付 | `RC\Cli`，`php index.php interact` | `interact.md`、`desktop.md` |
 
 以上省略了共同前缀 `.agents/doc/md/`。
 

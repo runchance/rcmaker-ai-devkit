@@ -13,6 +13,8 @@
 | 核对 Request、SDB、AutoForm 等常用 API | `.agents/doc/md/reference/api-contracts.md` |
 | 写第一个带数据库查询的接口 | `.agents/doc/md/guides/api-service.md` |
 | 接入 Vue、React、原生页面或现有后台 | `.agents/doc/md/guides/frontend-delivery.md` |
+| 构建可双击打开的桌面程序 | `.agents/doc/md/desktop.md` |
+| 组织应用、业务模型、公共代码和测试 | `.agents/doc/md/directory.md` 和 `.agents/doc/md/db/model.md` |
 | 从旧版分离包迁移 | `.agents/doc/md/legacy.md`，再查 `migration.md`；旧框架不继续维护 |
 
 页面和管理后台的技术选型由 [frontend-development](../../frontend-development/SKILL.md) 处理；仅在现有 Pear Admin/Layui 项目或明确选用该方案时读取对应专项 Skill。
@@ -64,7 +66,7 @@
 | `.agents/doc/md/db/config.md` | DB 连接、默认引擎、bootstrap 和自定义进程 |
 | `.agents/doc/md/db/frame.md` | Medoo/Think/Laravel 原生支持层与切换 |
 | `.agents/doc/md/db/sdb.md` | 统一链式查询、CRUD、分页、事务和底层绑定 |
-| `.agents/doc/md/db/model.md` | Think/Laravel Model、关系和初始化 |
+| `.agents/doc/md/db/model.md` | 应用与公共业务函数、普通模型类、ORM 关系和初始化 |
 | `.agents/doc/md/db/redis.md` | Redis raw/mix、多连接、事务、pipeline、订阅 |
 | `.agents/doc/md/db/mongo.md` | MongoDB 依赖、配置和 ORM 示例 |
 | `.agents/doc/md/ttt.md` | 空间查询 SQL 示例；属于专项示例，不是通用 DB 规范 |

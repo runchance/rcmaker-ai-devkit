@@ -101,6 +101,8 @@ Expand-Archive .\php8.5-windows-x86_64.zip -DestinationPath .\php-runtime
 
 ## 构建与源码保护
 
+安装开发用的 PHP 时使用上面的 CLI 下载。交互工具会在 Linux Desktop 构建时自动选取对应架构的专用 Micro。Windows 与 macOS 的 Desktop Micro 继续使用对应平台的标准包名。目标机的图形运行库见 [桌面平台要求](md/desktop.md#构建和启动)。
+
 在项目根目录启动交互工具：
 
 ```shell

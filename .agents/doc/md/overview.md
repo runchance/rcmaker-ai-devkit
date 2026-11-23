@@ -11,7 +11,7 @@
 | API 与业务后台 | 控制器、路由、中间件、Request / Response |
 | 多应用系统 | APP 进程组分别配置监听、进程数与回收策略 |
 | 后台任务与长连接 | 自定义进程、Cron、队列、TCP 与 WebSocket |
-| 内网工具及商业软件 | PHP Micro + PHAR 独立交付、可选源码保护 |
+| 内网工具及商业软件 | CLI 和原生 WebView 桌面交付，可选源码保护 |
 | 静态网站与管理界面 | 应用级静态目录、gzip、按需预加载 |
 
 框架统一运行入口与组件生命周期，不代替业务的权限、事务和数据模型。特殊场景仍可使用与当前 PHP 版本兼容的稳定 Composer 依赖。
@@ -42,9 +42,9 @@ CLI 服务在启动时加载配置、数据库支持类和中间件，之后持�
 
 rcmaker 可以提供原生 HTML、模板页面，以及 Vue、React 或已有后台的编译产物。前端是否拥有独立 APP 组，由容量和交付边界决定，与 UI 库无关。参考 [前端接入与交付](md/guides/frontend-delivery.md)。
 
-## 单文件交付
+## CLI 与桌面交付
 
-`php index.php interact` 在私有构建副本中生成 PHAR 并拼接目标 PHP Micro，可选组件精简与 PHP、静态资源保护。开发目录不应被构建覆写。上传、SQLite、日志和缓存保留在程序外部；详见 [架构与目录](md/concepts/architecture.md)。
+`php index.php interact` 使用构建副本生成 PHAR，再附加到目标 PHP Micro。CLI 适合服务和命令行工具。Desktop 可选择静态应用作为窗口首页，见 [打包桌面应用](md/desktop.md)。两种模式都支持按需精简与代码、资源保护，上传文件、SQLite、日志和缓存留在交付目录。
 
 ## 使用建议
 

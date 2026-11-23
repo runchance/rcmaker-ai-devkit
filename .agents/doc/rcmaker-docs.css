@@ -215,6 +215,13 @@ body {
   overflow-wrap: normal;
 }
 
+.markdown-section pre > code .token { color: inherit; }
+.markdown-section pre > code :is(.comment, .prolog, .punctuation) { color: #afc3b5; }
+.markdown-section pre > code :is(.string, .attr-value, .regex) { color: #a7e2ba; }
+.markdown-section pre > code :is(.keyword, .tag, .selector) { color: #a8cff2; }
+.markdown-section pre > code :is(.number, .boolean, .constant, .property) { color: #f0cd91; }
+.markdown-section pre > code :is(.function, .class-name, .symbol) { color: #d6c4f3; }
+
 .markdown-section hr {
   margin: 2.5rem 0;
   height: 1px;
@@ -342,25 +349,6 @@ body {
   overflow: hidden;
 }
 
-.markdown-section .rc-cover .rc-cover-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 1.55rem;
-  color: #496958;
-  font-size: 0.76rem;
-  font-weight: 760;
-  letter-spacing: 0.09em;
-}
-
-.rc-cover-mark {
-  width: 9px;
-  height: 9px;
-  background: #c0a16f;
-  border-radius: 50%;
-  flex: none;
-}
-
 .markdown-section .rc-cover h1 {
   margin: 0 0 1.4rem;
   padding: 0;
@@ -459,21 +447,16 @@ body {
   border-radius: 13px;
 }
 
-.rc-cover-visual figcaption {
-  max-width: 520px;
-  color: #779082;
-  padding: 0.65rem 0.2rem 0;
-  font-size: 0.73rem;
-  text-align: center;
-}
-
-/* Four useful destinations, no numbered feature cards. */
 .rc-entry-index {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 38px;
   margin: 1.3rem 0 3.1rem;
   border-top: 1px solid var(--rc-line);
+}
+
+.markdown-section .rc-entry-desktop .rc-entry-type {
+  color: #176748;
 }
 
 .markdown-section .rc-entry {
@@ -576,6 +559,13 @@ body {
 .doc-flow-inline i {
   font-style: normal;
   color: #789b84;
+}
+
+@media (min-width: 1280px) {
+  .rc-entry-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 28px;
+  }
 }
 
 @media (max-width: 1080px) {

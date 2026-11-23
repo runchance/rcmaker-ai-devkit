@@ -65,6 +65,8 @@ php index.php start
 
 框架升级不会自动重写项目文件；模板的新选项请对照手册手动合并。插件只在本包首次安装、目标目录没有已有应用结构时提供自动初始化，普通 `composer update`、`dump-autoload` 不会重新生成项目。
 
+升级到 v1.1.0 后，可以按 [桌面打包](md/desktop.md) 在已有项目添加 `config/desktop.php`，搭配原来的静态应用。继续开发业务时，参阅 [项目目录](md/directory.md) 和 [模型](md/db/model.md)。
+
 ## 无人值守安装
 
 Composer 的插件许可与 RCMAKER 的生成许可是两回事，不会由框架偷偷相互开启。明确需要自动生成时，在项目 `composer.json` 中配置：

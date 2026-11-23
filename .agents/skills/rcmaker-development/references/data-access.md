@@ -21,6 +21,8 @@ AutoForm 和 SDB 都无法合理表达的复杂 SQL -> DB()
 
 ## 初始化由谁负责
 
+`model/` 也承载业务函数、普通业务类和查询对象。应用专属代码放 `apps/<app>/model/`，多个应用共用的行为放 `support/model/`。模型类按类名调用，独立函数按命名空间引用并显式登记文件。目录和加载例子见 [project-layout.md](project-layout.md)。
+
 - **框架负责支持层注册与连接生命周期。** `RC\Helper\Db\Medoo::start()`、`Think::start()`、`Laravel::start()` 是框架 bootstrap 方法，供框架调用；模型、控制器、公共函数、任务处理器和应用 bootstrap 都不得直接调用，包括 `use ... as ...` 别名或包装后的调用。
 - **开发者负责配置，业务负责使用。** 在实际生效的 `.env [bootstrap]` / `config/bootstrap.php` 或普通自定义进程的 `bootstrap` 列表登记所需支持类，保留已有启动项，由框架按生命周期加载。业务仍按 AutoForm -> SDB -> 复杂 SQL 才 DB 获取能力，不手工注册驱动或重建连接。
 - **支持类未加载就排查启动链。** 核对 `db.default_frame` 与已加载类、进程归属、bootstrap 覆盖项及重启是否完成；独立 PHP 测试优先请求正常启动的服务，或使用项目已有的 PHP 测试引导。禁止为了让测试通过，把 `Medoo::start()` 或 `ensureDatabase()` 塞进模型，也不得用捕获异常后调用 `start()` 的方式掩盖配置错误。

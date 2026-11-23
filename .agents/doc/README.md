@@ -1,11 +1,10 @@
 <section class="rc-cover">
   <div class="rc-cover-copy">
-    <p class="rc-cover-kicker"><span class="rc-cover-mark" aria-hidden="true"></span> RCMAKER · 开发手册</p>
-    <h1>从 PHP 代码<br>到独立程序。</h1>
-    <p class="rc-cover-lead">安装、开发、运行和交付，都从同一个项目开始。这里有完整的操作说明，也有可以照着完成的实例。</p>
+    <h1>rcmaker 开发手册</h1>
+    <p class="rc-cover-lead">用 PHP 开发接口和多应用服务，再把项目打包为命令行程序或原生窗口。</p>
     <div class="rc-cover-actions">
       <a class="rc-primary-link" href="#/md/quick-start">开始使用 <span aria-hidden="true">↗</span></a>
-      <a class="rc-secondary-link" href="#/md/concepts/architecture">框架如何运行 <span aria-hidden="true">→</span></a>
+      <a class="rc-secondary-link" href="#/md/desktop">打包桌面应用 <span aria-hidden="true">→</span></a>
     </div>
     <div class="rc-cover-details">
       <span>PHP 8.5.12+</span>
@@ -15,7 +14,6 @@
   </div>
   <figure class="rc-cover-visual">
     <img src="./img/rcmaker-hero.svg" alt="从 PHP 项目开发、应用运行到独立程序交付的示意图">
-    <figcaption>开发方式不变，交付更直接。</figcaption>
   </figure>
 </section>
 
@@ -46,6 +44,18 @@
     <span class="rc-entry-detail">打包项目、选择组件，生成独立程序。</span>
     <span class="rc-entry-arrow" aria-hidden="true">↗</span>
   </a>
+  <a href="#/md/desktop" class="rc-entry rc-entry-desktop">
+    <span class="rc-entry-type">v1.1.0</span>
+    <strong>打包桌面应用</strong>
+    <span class="rc-entry-detail">选择静态首页，生成 Windows、Linux 或 macOS 桌面程序。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a href="#/md/directory" class="rc-entry">
+    <span class="rc-entry-type">目录</span>
+    <strong>组织项目文件</strong>
+    <span class="rc-entry-detail">创建应用、编写公共模型，安排测试与运行日志。</span>
+    <span class="rc-entry-arrow" aria-hidden="true">↗</span>
+  </a>
 </div>
 
 ## 安装与运行
@@ -68,7 +78,7 @@ php index.php start
 <div class="rc-topic-columns">
   <div>
     <h3>开发应用</h3>
-    <p><a href="#/md/controller">控制器与路由</a> · <a href="#/md/request">Request / Response</a> · <a href="#/md/middleware">中间件</a> · <a href="#/md/db/sdb">数据库查询</a></p>
+    <p><a href="#/md/concepts/architecture">框架架构</a> · <a href="#/md/controller">控制器与路由</a> · <a href="#/md/db/model">模型</a> · <a href="#/md/middleware">中间件</a></p>
   </div>
   <div>
     <h3>管理运行环境</h3>

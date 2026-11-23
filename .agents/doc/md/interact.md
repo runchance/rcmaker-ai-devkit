@@ -43,6 +43,7 @@ NO_COLOR=1 php index.php interact
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
+| 运行模式 | CLI | Desktop 模式把选定的静态应用打开在原生 WebView 窗口中 |
 | 目标操作系统 | `auto` | 自动识别，也可选择 Linux、macOS、Windows |
 | 目标架构 | `auto` | 自动识别，也可选择 `x86_64`、`aarch64` |
 | PHP 版本 | `8.5` | 当前已发布的 Micro 系列，直接显示；实际补丁版本需不低于 8.5.12 |
@@ -56,12 +57,15 @@ NO_COLOR=1 php index.php interact
 
 确认后由框架内的 `RC\Cli\BuildBinary` 执行构建：
 
-| 目标平台 | 输出 |
-| --- | --- |
-| Linux / macOS | `build/rcmaker.bin` |
-| Windows | `build/rcmaker.exe` |
+| 目标平台 | CLI | Desktop |
+| --- | --- | --- |
+| Linux（`x86_64`、`aarch64`） | `build/rcmaker.bin` | `build/rcmaker-desktop.bin` |
+| macOS（`x86_64`、`aarch64`） | `build/rcmaker.bin` | `build/rcmaker-desktop.app` 和 `build/rcmaker-desktop.bin` |
+| Windows（`x86_64`） | `build/rcmaker.exe` | `build/rcmaker-desktop.exe` |
 
 框架会自动处理 `phar.readonly=0`，不需要修改系统 `php.ini`。构建过程会校验平台、架构、Phar 入口和下载 ZIP 的内部文件名。
+
+选择 Desktop 后，菜单会让你指定窗口首页。框架会用目标平台的 Micro 打包，并在静态页面就绪后打开窗口。应用配置、平台依赖和启动故障排查见 [打包桌面应用](md/desktop.md)。
 
 首次默认完整打包；再次构建沿用 `config/build.php` 的选择。按需打包会自动保留所选组件的共享依赖，不自动猜测业务用途，也不删除额外安装的 Composer 依赖。详见[按需打包与体积精简](md/build-components.md)。
 

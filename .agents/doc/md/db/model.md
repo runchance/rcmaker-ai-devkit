@@ -1,6 +1,69 @@
 # 模型
 
-rcmaker 支持 `thinkORM` 和 `laravelORM(Eloquent ORM)`。每个数据库表都可以对应一个模型类，通过模型完成查询、写入、关联等操作。
+`model/` 放应用的业务逻辑。按实际需要，可以写独立函数、普通 PHP 类、查询对象或 ORM 模型。用到表关系时，rcmaker 支持 ThinkORM 和 Eloquent。只做简单读写的业务可以直接用 [SDB](md/db/sdb.md)。
+
+## 应用自己的模型与公共模型
+
+| 使用范围 | 文件与命名空间 | 调用方式 |
+| --- | --- | --- |
+| 订单应用专用 | `apps/orders/model/OrderSummary.php` → `app\orders\model\OrderSummary` | 控制器可以用 `model($req, 'OrderSummary')`。框架从当前请求的应用定位短名。 |
+| 多个应用共用 | `support/model/CustomerLookup.php` → `support\model\CustomerLookup` | 使用 Composer 加载完整类名。普通类用 `new CustomerLookup()`，ORM 类按所属 ORM 调用。 |
+| 业务函数 | `apps/orders/model/pricing.php` 或 `support/model/sku.php` | 在所需的启动配置中加载文件，再通过 `use function` 引用。 |
+
+```php
+use support\model\CustomerLookup;
+
+$orderSummary = model($req, 'OrderSummary'); // 当前请求属于 orders 时
+$customerLookup = new CustomerLookup();
+```
+
+`M()` 是 `model()` 的简写。可以传第三个参数指定应用，如 `model($req, 'OrderSummary', 'orders')`。若传完整类名，框架先通过 Composer 查找并创建实例。没有 HTTP 请求的进程或命令使用完整类名构造实例，避免依赖当前应用推断。公共模型使用完整类名，应用专用类可以通过明确的参数供所属后台进程调用。
+
+只有一个应用使用的模型保留在该应用。后台和前台实际共用同一份客户查询时，可放到 `support/model/`。同一份表定义可以共用，权限范围、当前用户、租户和需要关心的业务字段通过方法参数明确传入。把当前请求、查询构造器或事务交给调用链持有，实例随请求或任务释放。
+
+### 在 model 下写函数
+
+只有订单应用用到的计价函数写在 `apps/orders/model/pricing.php`。调用时传入已验证的单价分值和数量：
+
+```php
+<?php
+
+namespace app\orders\model;
+
+function lineTotal(int $unitCents, int $quantity): int
+{
+    return $unitCents * $quantity;
+}
+```
+
+多个应用共用的 SKU 函数写在 `support/model/sku.php`：
+
+```php
+<?php
+
+namespace support\model;
+
+function normalizeSku(string $sku): string
+{
+    return strtoupper(trim($sku));
+}
+```
+
+把两个文件的路径合并到 `config/autoload.php` 的返回列表，保留已有项。
+
+```php
+<?php
+
+return [
+    BASE_PATH . '/apps/functions.php',
+    BASE_PATH . '/apps/orders/model/pricing.php',
+    BASE_PATH . '/support/model/sku.php',
+];
+```
+
+只供独立 APP 组使用的函数也可在该组的 `autoload` 中登记。使用 `use function app\orders\model\lineTotal;` 或 `use function support\model\normalizeSku;` 引入所需函数。PSR-4 负责加载类，函数文件由 `autoload` 显式加载。函数文件顶层只声明函数，读取数据库、处理请求或提交事务由调用方触发。
+
+## 使用 ORM
 
 ThinkORM 需要先通过 Composer 安装 4.x 稳定版：
 

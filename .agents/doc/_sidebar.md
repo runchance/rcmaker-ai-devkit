@@ -68,6 +68,7 @@
 
 - 运行与交付
 
+  - [打包桌面应用](md/desktop.md)
   - [PHP-CLI 模式](md/cli.md)
   - [启动 Banner](md/banner.md)
   - [PHP-FPM / PHP-MOD](md/fpm.md)
