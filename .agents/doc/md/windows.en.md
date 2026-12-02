@@ -19,6 +19,14 @@ Set the main group's `windows_count` in `config/worker.php` (for example, `'wind
 
 **Backward compatibility:** missing `windows_count` means one Windows replica per group. Linux `count` is not reused implicitly. Custom groups do not inherit the main group's `windows_count`. Listening groups with multiple replicas require ext-sockets and the Windows WSAPROTOCOL_INFO export/import/release functions. A missing capability is an explicit startup error. Non-listening background workers do not need socket sharing. The file monitor must have one replica.
 
+## Native Windows Event
+
+When the running PHP or Micro includes Windows ext-event, main APP, independent APP and custom-process workers select `Workerman\Events\Event`. An explicitly selected event loop is preserved; otherwise selection prefers `event`, then `libevent`, then `Select`.
+
+The native `win32` backend supports socket read/write callbacks and timers with multiple shared-listener workers. PHP 8.6 CLI and Micro have been verified with two workers, HTTP, read/write events, timers, Session, reload and stop. Windows is not forced onto Select when ext-event is available. Extensions belong to the actual executable: replacing external PHP does not add extensions to an already-built EXE.
+
+## Status and reload
+
 From the corresponding project directory:
 
 ```shell

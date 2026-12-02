@@ -6,16 +6,24 @@
 
 ### Linux / macOS
 
-下面的命令会自动识别系统和 CPU 架构，并将 PHP 8.5 与 Composer 安装到 `/usr/local/bin`：
+下面的命令会自动识别系统和 CPU 架构，将 PHP 8.6 与 Composer 安装到 `/usr/local/bin`，并在安装时提供运行时选择：
 
 ```shell
 curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh
 ```
 
+菜单 `1` 为官方 origin（默认，普通 PHP，不含 RCMAKER 扩展），`2` 为 RCMAKER 扩展运行时（用于 PHP 源码加密和桌面应用）。直接回车选择 `1`，无交互终端默认 origin。PHP 固定为 8.6，不提供版本选择。
+
 需要指定安装目录时：
 
 ```shell
-curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- 8.5 "$HOME/.local/bin"
+curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- "$HOME/.local/bin"
+```
+
+无人值守可将运行时写在第二个位置参数中（`origin` 或 `rcmaker`），第一个位置参数仍为安装目录。例如：
+
+```shell
+curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- "$HOME/.local/bin" rcmaker
 ```
 
 脚本支持 Linux、macOS 的 `x86_64` 和 `aarch64`。安装完成后，`php` 和 `composer` 可以直接在终端中运行。指定自定义目录时，请确保该目录已经加入 `PATH`。
@@ -28,7 +36,7 @@ curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- 8.5 
 irm https://rcmaker.runchance.com/download/install-php.ps1 | iex
 ```
 
-脚本会将 PHP 8.5 和 Composer 安装到 `%LOCALAPPDATA%\rcmaker\bin`，并加入当前用户的 `PATH`。安装位置与项目目录相互独立，因此创建项目后不需要移动 `php.exe`；创建项目后直接运行 `php index.php start`。Windows 当前提供 x86_64 版本。
+脚本会将 PHP 8.6 和 Composer 安装到 `%LOCALAPPDATA%\rcmaker\bin`，并加入当前用户的 `PATH`。安装时可选 `1`（官方 origin，默认）或 `2`（RCMAKER 扩展），回车或无交互终端默认 origin。安装位置与项目目录相互独立，因此创建项目后不需要移动 `php.exe`；创建项目后直接运行 `php index.php start`。Windows 当前提供 x86_64 版本。
 
 安装后确认两个命令都可用：
 
@@ -39,14 +47,14 @@ composer --version
 
 如果旧终端没有识别到新命令，关闭后重新打开 PowerShell 即可。
 
-也可以显式指定 PHP 8.5：
+自定义安装目录可传入 `-InstallDir`。无人值守安装时，用 `-Runtime origin` 或 `-Runtime rcmaker` 指定运行时。下面的命令将 RCMAKER 扩展运行时安装到指定目录。
 
 ```powershell
-& ([scriptblock]::Create((irm https://rcmaker.runchance.com/download/install-php.ps1))) -Version 8.5
+& ([scriptblock]::Create((irm https://rcmaker.runchance.com/download/install-php.ps1))) -InstallDir "$HOME\rcmaker\bin" -Runtime rcmaker
 ```
 
 > **提示：**
-> 一键脚本从 `https://rcmaker.runchance.com/download/composer` 获取 Composer。构建独立程序所需的 Micro SFX 和源码保护组件仍由 `php index.php interact` 自动处理，不需要手工下载。
+> 一键脚本从 `https://rcmaker.runchance.com/download/composer` 获取 Composer。CLI 打包不启用 PHP 源码加密和 Desktop 时使用 origin Micro；PHP 源码加密和 Desktop 由 `php index.php interact` 选取 RCMAKER 扩展 Micro。静态资源加密不影响选择。
 
 ## 创建项目
 
@@ -134,7 +142,7 @@ case "$ARCH" in
   *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
 esac
 
-ARCHIVE="php8.5-linux-${TARGET_ARCH}.zip"
+ARCHIVE="php8.6-linux-origin-${TARGET_ARCH}.zip"
 curl -fLO "https://rcmaker.runchance.com/download/${ARCHIVE}"
 sudo mkdir -p /usr/local/bin
 unzip -p "${ARCHIVE}" php | sudo tee /usr/local/bin/php >/dev/null
@@ -159,7 +167,7 @@ case "$ARCH" in
   *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
 esac
 
-ARCHIVE="php8.5-macos-${TARGET_ARCH}.zip"
+ARCHIVE="php8.6-macos-origin-${TARGET_ARCH}.zip"
 curl -fLO "https://rcmaker.runchance.com/download/${ARCHIVE}"
 unzip -p "${ARCHIVE}" php > ./php
 chmod 0755 ./php
@@ -184,7 +192,7 @@ sudo xattr -d com.apple.quarantine /usr/local/bin/php
 <summary>Windows 手动安装命令</summary>
 
 ```powershell
-$archive = 'php8.5-windows-x86_64.zip'
+$archive = 'php8.6-windows-origin-x86_64.zip'
 Invoke-WebRequest "https://rcmaker.runchance.com/download/$archive" -OutFile $archive
 New-Item -ItemType Directory -Force -Path php | Out-Null
 Expand-Archive -Path $archive -DestinationPath php -Force
@@ -268,20 +276,22 @@ php -r "echo extension_loaded('gd') ? json_encode(gd_info(), JSON_PRETTY_PRINT) 
 
 ## 更新 PHP
 
-框架最低要求 PHP **8.5.12**，不限制更高版本。官网安装脚本当前提供 PHP 8.5 系列，构建工具的版本菜单也只列出已发布的 Micro 包，这与框架的最低版本要求不同。使用其他更高版本的系统 PHP 时，还应核对业务扩展及可选依赖。
+框架最低要求 PHP **8.5.12**，当前官网安装和交互式打包统一使用 **PHP 8.6**，旧系列运行时不再维护。打包不再出现 8.5/8.6 版本选择，仍可按目标平台指定匹配的本地 Micro SFX。若运行时下载返回 HTTP 404，请升级至最新版 RCMAKER 框架，再重新构建。具体构建选项和 Linux 二进制自注册服务见 [交互工具](md/interact.md)。
 
-更新前先停止使用该 PHP 的服务，再执行安装脚本；脚本获取下载站当前提供的 PHP 8.5 补丁版本，保留相同命令位置，并检查下载的实际版本不低于 8.5.12。
+PHP 8.6 适配保留了 PHP 8.5 的调用方式：表单正文中的 NUL 字节按原生表单解析规则保留；Curl 和分页查询支持公开 DTO 属性并保持 URL 编码语义；对象池使用整数对象标识；没有捕获状态的内部静态闭包可以利用 PHP 8.6 的闭包缓存。框架自有 Session 不依赖 PHP 原生 Session 的默认配置。
+
+更新前先停止使用该 PHP 的服务，再执行安装脚本；脚本提供 PHP 8.6 origin / RCMAKER 扩展运行时选择（默认 origin），保留相同一键命令，并检查下载的实际版本不低于 8.5.12。
 
 Linux / macOS：
 
 ```shell
-curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- 8.5
+curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-& ([scriptblock]::Create((irm https://rcmaker.runchance.com/download/install-php.ps1))) -Version 8.5
+irm https://rcmaker.runchance.com/download/install-php.ps1 | iex
 ```
 
 更新完成后确认版本，再重新启动项目：
@@ -292,6 +302,6 @@ composer --version
 ```
 
 > **重要：**
-> 更新的是当前机器的 PHP CLI，不会改变已经生成的 `.bin` 或 `.exe`。更新独立程序内置的 PHP 时，需要获取更新后的 PHP 8.5 Micro SFX 并重新构建；构建器会复用已有资源，升级前先确认构建日志中的资源来源和目标版本，不要把重新构建等同于自动升级运行时。
+> 更新的是当前机器的 PHP CLI，不会改变已经生成的 `.bin` 或 `.exe`。更新独立程序内置的 PHP 时，需要使用 PHP 8.6 的匹配 Micro SFX 重新构建。构建器可能复用已有缓存，升级前先核对日志中实际使用的资源。
 
-全部平台、架构和 ZIP 命名见 [独立 PHP CLI 下载](md/download.md)。旧式 `php85`、`php85_aarch64` 或 `php85.zip` 地址已经停用。
+全部平台、架构和 ZIP 命名见 [PHP 8.6 运行时下载](md/download.md)。旧式 `php85`、`php85_aarch64` 或 `php85.zip` 地址已经停用。

@@ -1,173 +1,67 @@
-# 传统二进制脚本（备选）
+# 二进制打包
 
-> **警告：**
-> 本页记录的是传统兼容脚本，随时可能删除。构建单文件可执行程序请优先运行 `php index.php interact`，选择“构建二进制可执行文件”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
+在项目根目录启动交互工具，选择“构建二进制可执行文件”。
 
-本页仅适用于旧项目仍保留 `scripts/buildBin.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact`。旧脚本可合并代码、依赖和 PHP Micro；以下仅为历史兼容说明。
+```shell
+php index.php interact
+```
 
-## 支持范围
+打包默认使用 PHP 8.6，工具自动选择运行时。框架仍支持 PHP 8.5.12 或更高版本，旧版运行时下载已停止维护。
 
-| 目标 | 输出文件 |
+## 打包设置
+
+首次进入时依次选择运行模式、操作系统、架构和组件，再设置排除路径、PHP 源码加密、静态资源加密及自定义 INI。操作系统和架构默认自动检测，也可选择其他受支持目标。
+
+| 场景 | 使用的运行时 |
+| --- | --- |
+| CLI，未加密 PHP 源码 | 官方运行时（origin） |
+| CLI，仅加密静态资源 | 官方运行时（origin） |
+| 加密 PHP 源码 | RCMAKER 扩展运行时 |
+| Desktop | RCMAKER 扩展运行时，保持原有平台选择规则 |
+
+官方运行时不含 RCMAKER 相关扩展，其他扩展与同系列对应包一致。静态资源加密不影响运行时选择。Linux Desktop 使用专用运行时，Windows 和 macOS 使用对应的 RCMAKER 扩展运行时。
+
+本地 Micro SFX 路径可留空，由框架自动获取所需文件。填写本地路径时，应使用与目标平台、架构及所选功能匹配的 Micro。
+
+## 保存与沿用配置
+
+成功打包后，工具在项目 `config/build.conf` 保存本次模式、平台、架构、组件、Micro 路径、排除项、源码及静态资源加密选项、自定义 INI。
+
+下次选择构建时，工具先询问是否沿用上次配置。
+
+- 选择“是”，直接按保存的配置打包。
+- 选择“否”，重新进入完整向导。
+- 取消或构建失败时，保留上次成功的打包配置。
+- 配置无法读取时，显示原因并重新进入向导。
+
+`config/build.php` 继续管理组件配置。`config/build.conf` 记录上次成功的完整打包选项，运行时采用框架当前默认版本。打包配置文件不会进入最终程序。
+
+## 组件与资源
+
+完整打包保留全部可选组件；按需打包可选择 PDF、Excel、拼音、验证码、模板、邮件和二维码等组件。详细规则见 [组件打包](md/build-components.md)。
+
+额外排除项填写相对于项目根目录的文件或目录，多个路径用逗号分隔，例如 `.env,storage/private`。目录及其子文件会一并排除。入口 `index.php` 必须保留。
+
+静态资源加密可按应用及文件后缀选择，在构建副本中处理。项目源码目录和原有静态资源保持原状。
+
+自定义 INI 可填写配置文本，例如 `memory_limit=256M;post_max_size=50M`，也可填写项目中的 INI 文件路径。
+
+## 构建环境与输出
+
+宿主 PHP 需要启用 `phar`、`zip`，下载使用 cURL 或 PHP URL 流。交互工具会处理 `phar.readonly` 的启动设置。
+
+| CLI 目标 | 输出文件 |
 | --- | --- |
 | Linux x86_64 / AArch64 | `build/rcmaker.bin` |
 | macOS x86_64 / Apple Silicon | `build/rcmaker.bin` |
 | Windows x86_64 | `build/rcmaker.exe` |
 
-当前下载仓库提供 PHP 8.5 Micro，实际版本需不低于 8.5.12；框架不限定在 8.5.x。传统脚本可能保留旧默认值，请显式传入 `--with-php=8.5`。Windows AArch64 暂未提供。Micro SFX 和源码保护组件不提供手工下载入口。
+Desktop 的应用选择与交付方式见 [桌面端打包](md/desktop.md)。
 
-## 构建环境
+Linux 或 macOS 可执行 `./build/rcmaker.bin`，Windows 可执行 `build\rcmaker.exe`。程序应在对应平台和架构上运行。项目代码更新后重新打包。
 
-执行脚本的宿主 PHP 需要：
+## 下载提示与旧项目
 
-- 启用 `phar` 和 `zip` 扩展
-- 设置 `phar.readonly=0`
-- 启用 `curl`，或设置 `allow_url_fopen=1`
-- 使用 `--encrypt` 时，需要有当前宿主平台和架构对应的 `rcmakerbeast`
+下载返回 HTTP 404 时，请升级到最新版 RCMAKER 框架后重试。旧版运行时已不再维护。下载清单见 [运行时下载](md/download.md)。
 
-> **重要：**
-> `--platform`、`--arch` 始终表示最终程序的目标环境。启用加密时，脚本执行宿主平台和架构对应的 `rcmakerbeast`，再与目标平台的 Micro SFX 组合；加密载荷不区分平台，因此支持跨平台、跨架构加密构建。
-
-## 命令格式
-
-目标程序使用 **Micro 自带的扩展**，不是执行本脚本的 PHP 扩展集合。构建成功不代表所有可选数据库驱动齐全；PostgreSQL 的 PDO 连接需要 `pdo_pgsql`，仅有 `pgsql` 不够。宿主机安装扩展不会自动补进单文件程序，交付前应在目标运行时确认驱动并实测。
-
-在 rcmaker 项目根目录执行：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5 [其他选项]
-```
-
-| 参数 | 默认值 | 说明 |
-| --- | --- | --- |
-| `--with-php=8.5` | 必须显式传入 | 当前下载仓库提供的系列；实际 PHP 需 >=8.5.12，不限制未来更高版本 |
-| `--platform=auto` | `auto` | `auto`、`linux`、`macos`、`windows` |
-| `--arch=auto` | `auto` | `auto`、`x86_64`、`aarch64` |
-| `--custom-ini=...` | 空 | 注入 ini 文本或读取 `.ini` 文件 |
-| `--exclude-files=a,b` | 空 | 在默认规则之外额外排除文件或目录，使用英文逗号分隔 |
-| `--encrypt` | 关闭 | 打包前使用宿主平台对应的 `rcmakerbeast` 加密临时项目副本 |
-
-`auto` 根据 `PHP_OS_FAMILY` 和 `php_uname('m')` 识别当前机器。`amd64`、`x64` 会映射为 `x86_64`，`arm64` 会映射为 `aarch64`。
-
-## 常用示例
-
-按当前机器自动选择平台和架构，内置 PHP 8.5：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php --with-php=8.5
-```
-
-在 Linux AArch64 上构建并保护源码：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php \
-  --with-php=8.5 \
-  --platform=linux \
-  --arch=aarch64 \
-  --encrypt
-```
-
-在 macOS Apple Silicon 上构建：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php \
-  --with-php=8.5 \
-  --platform=macos \
-  --arch=aarch64
-```
-
-Windows PowerShell：
-
-```powershell
-php -d phar.readonly=0 .\scripts\buildBin.php --with-php=8.5 --platform=windows --arch=x86_64
-```
-
-## 自定义 PHP 配置
-
-直接传入一条或多条配置，分号会转换为换行：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php \
-  --custom-ini="memory_limit=256M;post_max_size=50M"
-```
-
-也可以读取 ini 文件：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php --custom-ini=./php.ini
-```
-
-## 排除文件和目录
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php \
-  --exclude-files=".env,RCMAKER.db,storage/private"
-```
-
-参数值是相对于项目根目录的路径：匹配文件时只排除该文件，匹配目录时会排除目录及其全部子目录和文件。路径可使用 `/` 或 `\\`，可以带末尾斜杠；脚本会统一规范化。出于安全考虑，路径不能包含 `..`。
-
-例如，额外排除本地配置和一个业务目录：
-
-```shell
-php -d phar.readonly=0 ./scripts/buildBin.php \
-  --exclude-files=".env,storage/private"
-```
-
-该传统脚本默认排除 `*.md`、`*.markdown`、`*.rst`、`*.map`，AI/IDE/版本控制目录，`data/`、`build/`、`runtime/`、`scripts/`、`tests/`、`tools/`、`node_modules/`、`coverage/`、`official/`，包管理与测试配置，以及 `vendor/` 依赖附带的测试、示例、基准和文档目录。
-
-> `data/` 保存外置数据库、运行时技能和业务资料，框架原生 `interact` 与本传统脚本都会默认排除整个目录。二进制部署时应把需要的 `data/` 内容放在可执行文件旁，并通过 `phar_path() . '/data'` 读取。
-
-> **警告：**
-> 传统脚本与框架 `interact` 的安全收集规则不完全相同：旧脚本不会自动排除 `.env`、根目录 `RCMAKER.db` 等文件，需要逐项显式排除（包括数据库的 `-wal`、`-shm`、`-journal` 文件）。新项目和升级后的发布优先使用 `php index.php interact`，并保留所用组件的许可证和版权声明。
-
-默认规则不会笼统排除业务 JSON、YAML、证书、模板、`public/` 资源或 `.env`。如需把 `.env` 外置，应使用 `--exclude-files=.env`，并在部署时将它放到可执行程序旁。持续维护的框架原生构建策略见 [交互式项目工具](md/interact.md#构建二进制程序)。
-
-## 下载与构建流程
-
-脚本执行顺序如下：
-
-1. 校验 PHP 版本、目标平台和架构
-2. 复制项目到 `build/rcmaker-phar-src` 临时目录
-3. 启用 `--encrypt` 时，获取并执行当前平台对应的源码保护组件
-4. 将临时目录构建为 `rcmaker.phar`
-5. 获取目标 PHP 版本、平台和架构对应的 Micro SFX
-6. 依次拼接 Micro SFX、自定义 ini 头和 Phar
-7. 清理中间文件，只保留最终可执行程序
-
-所有平台的 Phar Stub 都使用 `index.php`。Windows Micro EXE 以 `micro` SAPI 运行，并把可执行文件所在目录作为工作目录；框架内的 `RC\Cli\WindowsRuntime` 会从 Phar 运行路径解析当前 `.exe`，再通过内部子进程参数分别派生主 APP、自定义 APP 和普通进程，避免在同一个 Windows PHP 进程中重复初始化多个监听服务。已废弃的 `windows.php` 默认不进入产物；`index.php` 不能通过 `--exclude-files` 排除，否则构建会在生成 Phar 前明确失败。
-
-脚本会从框架资源服务自动获取所需 ZIP。每个 ZIP 都会通过 `ZipArchive` 校验只能包含一个预期文件；内部地址和文件名不属于公开接口，请勿依赖。
-
-## 运行产物
-
-默认配置可直接启动，不需要把整份 `.env.example` 复制到程序旁。需要自定义配置时，在程序同目录创建最小 `.env`，只填写需要覆盖的项；已有部署配置不要覆盖。
-
-Linux 或 macOS：
-
-```shell
-./build/rcmaker.bin
-
-# 后台运行
-./build/rcmaker.bin start -d
-```
-
-Windows：
-
-```bat
-build\rcmaker.exe
-```
-
-独立程序没有参数时等同于前台执行 `start`。Windows 产物可以直接双击，框架会在输出 Banner 前将进程代码页切换为 UTF-8，避免中文在传统控制台中显示为乱码。Linux 和 macOS 仍可显式使用 `start -d`、`status`、`stop`、`reload` 等服务管理命令；Windows 独立程序由框架监督器以前台方式管理进程。
-
-> **警告：**
-> 可执行程序只能在对应平台和架构运行。更新代码后需要重新打包并重启，不支持通过 `reload` 把外部源码热更新进已生成的单文件程序。
-
-默认情况下，程序直接读取 PHAR 内的 `public/` 和 `view/`，无需把静态文件复制到可执行程序旁。运行时日志和临时文件写到可执行程序所在目录的 `runtime/`，外部 `.env` 也放在可执行程序同目录。
-
-PHAR 内文件只读。业务需要上传文件、生成公开文件或独立更新前端资源时，应把整个 `public/` 外置，并通过配置指向绝对目录：
-
-```ini
-[app]
-public_path = /home/www/rcmaker/build/public
-```
-
-需要注册为 Linux 服务时，继续阅读 [Linux 服务注册](md/scripts/systemd.md)。
+旧项目可能保留 `scripts/buildBin.php`。升级后的统一入口为 `php index.php interact`，使用当前构建逻辑与配置复用功能。完整操作见 [交互式项目工具](md/interact.md)。

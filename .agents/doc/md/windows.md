@@ -44,6 +44,14 @@ api_windows_count = 2
 
 有监听地址且 `windows_count > 1` 时，PHP 需要 `sockets` 扩展及 `socket_wsaprotocol_info_export/import/release` 函数；不具备条件时会明确报错，不会悄悄降为单进程。没有监听地址的后台任务不需要共享 socket。文件监控组只允许一个副本。
 
+## Windows Event
+
+当前 PHP 或 Micro 内置 Windows 版 `event` 扩展时，主 APP、独立 APP 和自定义进程都会选择原生 `Workerman\Events\Event`。没有显式指定其他事件循环时，优先使用 `event`，其次是 `libevent`，两者均不存在时使用 `Select`。
+
+Windows 版 ext-event 使用 `win32` 后端，支持 socket 读写事件和定时器，并可与共享监听的多个 Worker 一起运行。PHP 8.6 CLI 与 PHP 8.6 Micro 已验证双 Worker 的 HTTP、读写回调、定时器、Session、reload 和 stop。框架不把加载了 ext-event 的 Windows 程序强制切换到 Select。
+
+扩展跟随实际执行程序：源码启动检查当前 `php.exe`；打包后检查所选 `micro.sfx`，替换外部 PHP 不会给已有 EXE 增加扩展。
+
 ## 查看与重载
 
 在**对应项目目录**执行：

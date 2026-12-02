@@ -1,176 +1,52 @@
-# 传统 PHP 加密脚本（备选）
+# PHP 文件与目录加密
 
-> **警告：**
-> 本页记录的是传统兼容脚本，随时可能删除。PHP 文件、目录加密和单文件程序生成请优先运行 `php index.php interact`，选择“加密 PHP 文件或目录”，并以 [交互式项目工具](md/interact.md) 为准。新项目和新自动化流程不应依赖本脚本。
-
-本页仅适用于旧项目仍保留 `scripts/encryptPhp.php` 的情况。统一包不生成此脚本，新项目使用 `php index.php interact`；以下仅为旧 CI 或独立 PHP 加密流程的历史兼容说明。
-
-## 能力边界
-
-- 加密单个 PHP 文件
-- 加密整个项目目录，可排除指定路径
-- 下载匹配平台、架构和 PHP 版本的独立运行时
-- 把加密结果与 Micro SFX 合并为单文件程序
-- 支持 Linux x86_64/AArch64、macOS x86_64/AArch64、Windows x86_64
-
-Windows AArch64 暂未提供。当前下载仓库提供 PHP 8.5 系列运行时和 Micro SFX，运行新版框架时实际版本不得低于 8.5.12；旧版选项不代表框架支持旧 PHP。
-
-> **重要：**
-> 该脚本执行加密机平台和架构对应的 `rcmakerbeast`。加密后的 PHP 载荷不区分平台；`--platform`、`--arch` 用于选择可选的独立 PHP、Micro SFX 和最终单文件程序格式，因此可以在一台构建机上为多个受支持平台生成产物。
-
-## 环境要求
-
-宿主 PHP 必须启用：
-
-- `openssl`，用于加密流程
-- `zip`，用于解压下载制品
-- `curl`，或设置 `allow_url_fopen=1`
-- 生成单文件程序时还需要 `phar`，并设置 `phar.readonly=0`
-
-Micro SFX 和源码保护组件由框架自动选择、校验与获取，不提供手工下载入口。
-
-## 命令格式
+在项目根目录运行交互工具，选择“加密 PHP 文件或目录”。
 
 ```shell
-php ./scripts/encryptPhp.php --input=源路径 --output=目标路径 [选项]
+php index.php interact
 ```
 
-查看脚本内置帮助：
+工具支持单个 PHP 文件和目录加密，可同时下载独立运行时，或将加密结果生成为单文件可执行程序。
 
-```shell
-php ./scripts/encryptPhp.php --help
-```
+## 运行时选择
 
-| 参数 | 说明 |
+加密 PHP 源码及运行加密程序使用 **RCMAKER 扩展运行时**。工具默认使用 PHP 8.6，自动匹配目标平台与架构。官方 origin 运行时用于普通 PHP 环境和未启用源码加密的 CLI 打包。
+
+框架仍支持 PHP 8.5.12 或更高版本，旧系列运行时下载已停止维护。当前支持 Linux、macOS 的 x86_64 / AArch64，以及 Windows x86_64。
+
+## 交互选项
+
+| 设置 | 用途 |
 | --- | --- |
-| `--input=path` | 必填，源 PHP 文件或项目目录 |
-| `--output=path` | 必填，加密输出文件或目录 |
-| `--with-php=8.5` | 下载运行时或生成当前框架的单文件程序时必须显式传入，不依赖旧脚本默认值 |
-| `--platform=auto` | `auto`、`linux`、`macos`、`windows`，默认自动识别 |
-| `--arch=auto` | `auto`、`x86_64`、`aarch64`，默认自动识别 |
-| `--entry=index.php` | 目录生成单文件程序时的相对入口 |
-| `--build-bin=path` | 继续生成单文件可执行程序 |
-| `--custom-ini=...` | 为单文件程序注入 ini 文本或 ini 文件 |
-| `--download-runtime` | 下载并解压匹配的独立 PHP 运行时 |
-| `--runtime-output=path` | 自定义运行时保存位置，并自动启用下载 |
-| `--exclude-files=a,b` | 目录模式下排除相对路径 |
-| `--force` | 覆盖已有加密输出、运行时或单文件程序 |
+| 输入文件或目录 | 指定待加密的 PHP 文件或项目目录 |
+| 输出文件或目录 | 指定加密结果保存位置 |
+| 排除路径 | 目录模式下排除指定文件或目录，多个路径用逗号分隔 |
+| 覆盖目标 | 决定输出已经存在时是否覆盖 |
+| 下载独立 PHP 运行时 | 同时获取可运行加密源码的 RCMAKER 扩展运行时 |
+| 生成单文件程序 | 指定可执行程序输出路径 |
+| 操作系统与架构 | 默认自动检测，可选择其他受支持目标 |
+| 独立 PHP 输出路径 | 留空时保存在加密结果旁 |
+| Phar 入口文件 | 目录生成单文件程序时指定相对入口，默认 `index.php` |
+| 自定义 INI | 为单文件程序设置 INI 文本或 INI 文件路径 |
 
-独立运行时默认保存在加密结果旁边，Unix 文件名为 `php`，Windows 为 `php.exe`。如果目标已经存在，脚本默认报错；确认需要替换时必须传 `--force`。
+独立运行时在 Windows 上名为 `php.exe`，在 Linux、macOS 上名为 `php`。单文件程序的 Windows 输出路径使用 `.exe` 后缀，Linux、macOS 可使用 `.bin`。
 
-## 加密单个文件
+## 常用操作
 
-```shell
-php ./scripts/encryptPhp.php \
-  --input=./demo.php \
-  --output=./dist/demo.php
-```
+加密单个脚本时，填写源文件和输出文件；需要一起交付运行环境时，选择下载独立 PHP 运行时。
 
-下载 PHP 8.5 独立运行时到输出目录：
+加密整个项目时，填写项目目录及输出目录，并按需排除 `.git,runtime` 等路径。入口文件应位于加密输出目录内。
 
-```shell
-php ./scripts/encryptPhp.php \
-  --input=./demo.php \
-  --output=./dist/demo.php \
-  --with-php=8.5 \
-  --download-runtime
-```
+生成单文件程序时，启用对应选项并填写输出路径。目录项目需要选择入口文件；自定义 INI 可填写 `memory_limit=256M` 或项目中的 INI 文件路径。
 
-结果通常是：
+工具会根据宿主环境运行源码加密工具，再选择目标平台的 RCMAKER 扩展运行时。交付后在目标平台执行程序。
 
-```text
-dist/
-├─ demo.php
-└─ php
-```
+## 整个框架项目的构建
 
-在 Windows 上最后一个文件是 `php.exe`。
+需要一起配置 Desktop、可选组件、静态资源加密及保存完整打包选项时，在主菜单选择“构建二进制可执行文件”，并启用 PHP 源码加密。成功后配置写入 `config/build.conf`，下次可直接沿用。详细操作见 [二进制打包](md/scripts/buildBin.md)。
 
-## 加密项目目录
+## 下载提示与旧项目
 
-```shell
-php ./scripts/encryptPhp.php \
-  --input=./project \
-  --output=./dist/project \
-  --exclude-files=.git,runtime
-```
+下载返回 HTTP 404 时，请升级到最新版 RCMAKER 框架后重试。运行时与 Micro 文件见 [运行时下载](md/download.md)。
 
-Linux 上同时把运行时安装到统一位置：
-
-```shell
-sudo php ./scripts/encryptPhp.php \
-  --input=./project \
-  --output=./dist/project \
-  --with-php=8.5 \
-  --download-runtime \
-  --runtime-output=/usr/local/bin/php
-```
-
-如果 `/usr/local/bin/php` 已存在且确认需要替换，请追加 `--force`。
-
-## 生成单文件程序
-
-单文件脚本：
-
-```shell
-php -d phar.readonly=0 ./scripts/encryptPhp.php \
-  --input=./demo.php \
-  --output=./dist/demo.php \
-  --build-bin=./dist/demo.bin \
-  --with-php=8.5
-```
-
-目录项目需要指定入口：
-
-```shell
-php -d phar.readonly=0 ./scripts/encryptPhp.php \
-  --input=./project \
-  --output=./dist/project \
-  --entry=public/index.php \
-  --build-bin=./dist/project.bin \
-  --with-php=8.5
-```
-
-Windows 建议让输出以 `.exe` 结尾：
-
-```powershell
-php -d phar.readonly=0 .\scripts\encryptPhp.php `
-  --input=.\project `
-  --output=.\dist\project `
-  --entry=index.php `
-  --build-bin=.\dist\project.exe `
-  --with-php=8.5
-```
-
-## 显式指定目标
-
-正常情况下使用 `auto` 即可。需要在 CI 中固定目标时，可显式写出当前 Runner 的平台和架构：
-
-```shell
-php ./scripts/encryptPhp.php \
-  --input=./project \
-  --output=./dist/project \
-  --platform=linux \
-  --arch=aarch64
-```
-
-如果参数与宿主机器不一致，脚本会在下载和执行加密工具前停止。
-
-## 构建原理
-
-1. 根据平台和架构选择对应的源码保护组件
-2. 校验压缩包内只有预期的可执行文件
-3. 使用该工具加密文件或临时项目副本
-4. 需要 `--build-bin` 时，把加密结果构建为 Phar
-5. 获取目标 PHP 版本、平台和架构对应的 Micro SFX
-6. 拼接 Micro SFX、自定义 ini 头和加密后的 Phar
-
-脚本会从框架资源服务自动获取所需制品。独立 PHP 运行时、Micro SFX 与源码保护工具用途不同，脚本会按预期文件严格校验，不会互相替代。内部构建资源的地址和文件名不属于公开接口，请勿依赖。
-
-## 注意事项
-
-1. 单文件程序只能在对应平台和架构运行。
-2. `--entry` 必须是加密输出目录内的相对路径。
-3. `--exclude-files` 使用英文逗号分隔，路径相对于输入目录。
-4. 使用 `--force` 前确认输出路径，目录模式会覆盖目标内容。
-5. 生成后应在目标平台执行一次完整启动或业务冒烟测试，再交付产物。
+旧项目可能保留 `scripts/encryptPhp.php`。升级后的入口为 `php index.php interact`，完整说明见 [交互式项目工具](md/interact.md)。

@@ -1,9 +1,17 @@
-# 独立 PHP CLI 下载
+# PHP 8.6 运行时下载
 
-新版 rcmaker 要求 **PHP 8.5.12 或更高版本**。本页当前提供 PHP 8.5 系列的独立 PHP CLI，系列名称不代表实际补丁版本，下载后以 `php -v` 为准。每个 ZIP 只有一个 `php` 或 `php.exe`，可运行脚本、创建项目或启动 rcmaker。
+rcmaker 框架仍支持 **PHP 8.5.12 或更高版本**，官网当前维护 PHP 8.6 运行时下载。旧系列已停止维护。CLI ZIP 中只有一个 `php` 或 `php.exe`，下载后可用 `php -v` 确认实际版本。
 
-> **重要：**
-> 本页公开列出独立 PHP CLI。安装脚本还会从 `/download/composer` 自动安装 Composer。构建单文件程序所需的 Micro SFX 和源码保护组件不提供手工下载入口；请使用 `php index.php interact`，由框架自动选择、校验并获取所需资源。
+## 选择运行时
+
+| 类型 | 内容 | 用途 |
+| --- | --- | --- |
+| **官方运行时（origin）** | 不含 RCMAKER 相关扩展，其他扩展与同系列对应包一致 | 普通 PHP 环境安装、未启用 PHP 源码加密且未选择 Desktop 的 CLI 打包 |
+| **RCMAKER 扩展运行时** | 含 RCMAKER 相关扩展 | PHP 源码加密以及所有 Desktop 打包 |
+
+静态资源加密不影响运行时选择。Micro SFX 供单文件打包使用，普通环境安装请下载 PHP CLI。Linux Desktop 仍由交互工具选用专用 Micro，Windows 和 macOS Desktop 保持原有平台选择逻辑。官方运行时如使用 UPX 压缩，可由官方 UPX 解包；macOS 包未压缩。
+
+一键安装脚本安装 **PHP 8.6** 及 Composer，运行时菜单中 `1` 为官方 origin（默认），`2` 为 RCMAKER 扩展运行时。回车或无交互终端默认 origin，Composer 从 `/download/composer` 获取。构建时运行 `php index.php interact`，框架自动选择、校验并获取 Micro SFX 和其他必需组件。
 
 ## 一键安装
 
@@ -19,24 +27,24 @@ Windows PowerShell：
 irm https://rcmaker.runchance.com/download/install-php.ps1 | iex
 ```
 
-脚本默认安装 PHP 8.5 和 Composer，并自动处理平台、架构、执行权限和命令路径。参数用法与手动安装命令见 [安装与启动](md/install.md)。
+脚本自动处理平台、架构、执行权限和命令路径，安装 PHP 8.6 并允许选择运行时。无交互终端使用 origin；显式指定 `origin` / `rcmaker` 的参数用法见 [安装与启动](md/install.md)。
 
 ## 更新运行时
 
-2026-11-05 验证的 Linux x86_64 CLI 与配套 Micro 已包含 `pdo_pgsql`、`pgsql`、Imagick 3.8.1。其他平台请实际检查，不沿用旧构建的扩展结论；具体测试范围见[扩展检查](md/install.md#按功能检查扩展)。
+2026-11-05 的扩展测试记录对应旧 PHP 8.5 构建，不能直接视为 PHP 8.6 的实测结论。安装后按业务检查扩展，见 [扩展检查](md/install.md#按功能检查扩展)。
 
-重新执行安装命令可以更新到下载站当前提供的 PHP 8.5 补丁版本。新版安装脚本只接受 `8.5`，不再提供旧版本选择。
+重新运行安装命令可以更新到当前 PHP 8.6 运行时。安装脚本及交互式打包不再提供 PHP 8.5/8.6 版本选择。
 
 Linux / macOS：
 
 ```shell
-curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh -s -- 8.5
+curl -fsSL https://rcmaker.runchance.com/download/install-php.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-& ([scriptblock]::Create((irm https://rcmaker.runchance.com/download/install-php.ps1))) -Version 8.5
+irm https://rcmaker.runchance.com/download/install-php.ps1 | iex
 ```
 
 请先停止正在运行的服务，并在完成后使用 `php -v` 确认版本。完整注意事项见 [更新 PHP](md/install.md#更新-php)。
@@ -56,36 +64,40 @@ Windows PowerShell：
 
 ## 文件命名
 
-新版的 `{version}` 固定为 `8.5`：
+当前统一使用 PHP 8.6，两种运行时的普通 CLI 与 Micro ZIP 命名如下：
 
 ```text
-php{version}-{platform}-{arch}.zip
+php8.6-{platform}-origin-{arch}.zip
+php8.6-micro-{platform}-origin-{arch}.zip
+php8.6-{platform}-{arch}.zip
+php8.6-micro-{platform}-{arch}.zip
 ```
 
-例如，Linux AArch64 的 PHP 8.5 独立运行时是：
+例如，Linux AArch64 的官方 CLI 与官方 Micro 下载地址：
 
 ```text
-https://rcmaker.runchance.com/download/php8.5-linux-aarch64.zip
+https://rcmaker.runchance.com/download/php8.6-linux-origin-aarch64.zip
+https://rcmaker.runchance.com/download/php8.6-micro-linux-origin-aarch64.zip
 ```
 
-## PHP 8.5 快速下载
+## PHP 8.6 下载清单
 
-| 目标平台 | PHP CLI |
-| --- | --- |
-| Linux x86_64 | [下载 ZIP](https://rcmaker.runchance.com/download/php8.5-linux-x86_64.zip) |
-| Linux AArch64 | [下载 ZIP](https://rcmaker.runchance.com/download/php8.5-linux-aarch64.zip) |
-| macOS Intel | [下载 ZIP](https://rcmaker.runchance.com/download/php8.5-macos-x86_64.zip) |
-| macOS Apple Silicon | [下载 ZIP](https://rcmaker.runchance.com/download/php8.5-macos-aarch64.zip) |
-| Windows x86_64 | [下载 ZIP](https://rcmaker.runchance.com/download/php8.5-windows-x86_64.zip) |
+| 目标平台 | 官方 CLI（origin） | 官方 Micro（origin） | RCMAKER 扩展 CLI | RCMAKER 扩展 Micro |
+| --- | --- | --- | --- | --- |
+| Linux x86_64 | [下载](https://rcmaker.runchance.com/download/php8.6-linux-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-linux-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-linux-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-linux-x86_64.zip) |
+| Linux AArch64 | [下载](https://rcmaker.runchance.com/download/php8.6-linux-origin-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-linux-origin-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-linux-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-linux-aarch64.zip) |
+| macOS Intel | [下载](https://rcmaker.runchance.com/download/php8.6-macos-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-macos-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-macos-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-macos-x86_64.zip) |
+| macOS Apple Silicon | [下载](https://rcmaker.runchance.com/download/php8.6-macos-origin-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-macos-origin-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-macos-aarch64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-macos-aarch64.zip) |
+| Windows x86_64 | [下载](https://rcmaker.runchance.com/download/php8.6-windows-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-windows-origin-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-windows-x86_64.zip) | [下载](https://rcmaker.runchance.com/download/php8.6-micro-windows-x86_64.zip) |
 
-下载站可能保留旧版本文件，但它们不适用于当前框架。
+Windows AArch64 尚未提供。若下载返回 HTTP 404，请先升级到最新版 RCMAKER 框架，再重新下载或构建；旧版运行时已不再维护。
 
 ## 解压与使用
 
 Linux 和 macOS 的压缩包内文件名为 `php`，解压后需要增加执行权限：
 
 ```shell
-unzip php8.5-linux-x86_64.zip
+unzip php8.6-linux-origin-x86_64.zip
 chmod 0755 php
 ./php -v
 ```
@@ -93,7 +105,7 @@ chmod 0755 php
 Windows 的压缩包内文件名为 `php.exe`：
 
 ```powershell
-Expand-Archive .\php8.5-windows-x86_64.zip -DestinationPath .\php-runtime
+Expand-Archive .\php8.6-windows-origin-x86_64.zip -DestinationPath .\php-runtime
 .\php-runtime\php.exe -v
 ```
 
@@ -101,7 +113,7 @@ Expand-Archive .\php8.5-windows-x86_64.zip -DestinationPath .\php-runtime
 
 ## 构建与源码保护
 
-安装开发用的 PHP 时使用上面的 CLI 下载。交互工具会在 Linux Desktop 构建时自动选取对应架构的专用 Micro。Windows 与 macOS 的 Desktop Micro 继续使用对应平台的标准包名。目标机的图形运行库见 [桌面平台要求](md/desktop.md#构建和启动)。
+安装开发环境使用上面的官方 CLI。CLI 打包无 PHP 源码加密且无 Desktop 时使用官方 Micro；PHP 源码加密和 Desktop 则使用 RCMAKER 扩展 Micro。Linux Desktop 仍自动选取专用 Micro，Windows 与 macOS 沿用原逻辑。目标机图形运行库见 [桌面平台要求](md/desktop.md#构建和启动)。
 
 在项目根目录启动交互工具：
 
@@ -109,7 +121,7 @@ Expand-Archive .\php8.5-windows-x86_64.zip -DestinationPath .\php-runtime
 php index.php interact
 ```
 
-选择“构建二进制可执行文件”或“加密脚本”后，操作系统和架构默认自动识别。框架会按目标环境获取内部构建资源，并校验下载、解压和文件类型；用户不需要也不应手工下载 Micro SFX 或源码保护组件。
+选择“构建二进制可执行文件”或“加密脚本”后，操作系统和架构默认自动识别，构建默认 PHP 8.6。首次成功打包后 `config/build.conf` 会保存完整选项；下次可选择直接沿用，或重新进入向导。组件选择仍由 `config/build.php` 管理。框架会根据目标环境取得所需资源并校验下载、解压和文件类型。
 
 > **说明：**
 > 运行交互工具的宿主 PHP 必须启用 `zip` 扩展，并且需要启用 `curl` 或设置 `allow_url_fopen=1`。源码保护流程使用构建机平台对应的工具，加密载荷不区分平台；独立 PHP 和 Micro SFX 仍按目标平台、架构下载。

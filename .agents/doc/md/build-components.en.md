@@ -8,7 +8,7 @@ Full builds remain the default. When an application does not need PDF, Excel or 
 
 Run `php index.php interact`, choose **Build Binary**, then select full or custom packaging. In custom mode, enter component numbers separated by commas; `all` selects every component and `none` keeps only the core.
 
-Choices are saved to `config/build.php` after final confirmation and reused next time. Cancelling does not save. A failed build keeps the confirmed settings but does not replace the previous complete executable.
+Component settings remain in `config/build.php`. After the first successful build, `config/build.conf` stores the full build options in the source project and is excluded from the PHAR. On the next interactive build, accept the previous options to build immediately or decline to run the wizard again. Cancelling or failing a build preserves the last successfully saved options.
 
 This is a developer build setting, not a deployment `.env` toggle. Omitted components require a rebuild to enable. The builder does not infer business usage from source scans; include indirect calls, background tasks and AutoForm exports in your decision.
 
@@ -44,7 +44,7 @@ return [
 
 Use `mode => 'full'` to retain all current components, regardless of the stored list. Custom mode with an empty list keeps the core. Missing configuration, or legacy configuration without a `binary` section, defaults to full packaging.
 
-Other safely writable fields are preserved when interact saves. Dynamic PHP expressions are not rewritten; maintain them manually or explicitly continue with a one-time selection without saving.
+Other safely writable fields in `config/build.php` are preserved when interact saves. Dynamic PHP expressions are not rewritten; maintain them manually or explicitly continue with a one-time selection without saving. Reusing `config/build.conf` resolves static application directories and keys from the current project configuration. If that saved build configuration is invalid, the wizard prompts for new choices.
 
 Calling a disabled framework entry reports the missing component and asks for a rebuild. Test real workflows before deployment, not just startup.
 

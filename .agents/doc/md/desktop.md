@@ -45,7 +45,7 @@
 php index.php interact
 ```
 
-选择 **构建二进制可执行文件 → Desktop**，随后选择目标操作系统、架构和窗口首页。构建机的 PHP 无须加载 `rcdesktop`。框架会按目标选取带扩展的 Micro，能在构建机运行该 Micro 时会提前验证，跨目标时在成品启动时验证。Linux Desktop 选用专用 Micro，源码加密仍由构建机平台对应的工具完成。
+选择 **构建二进制可执行文件 → Desktop**，随后选择目标操作系统、架构和窗口首页。构建默认 PHP 8.6，Desktop 始终使用 RCMAKER 扩展 Micro。构建机的 PHP 无须加载 `rcdesktop`。框架会按目标选取带扩展的 Micro，能在构建机运行该 Micro 时会提前验证，跨目标时在成品启动时验证。Linux Desktop 选用专用 Micro，源码加密仍由构建机平台对应的工具完成。静态资源加密不影响运行时选择。
 
 | 目标系统 | 输出 | 打开方式与运行要求 |
 | --- | --- | --- |

@@ -11,7 +11,7 @@ php -v
 composer --version
 ```
 
-需要 PHP **8.5.12 或更高版本**。全新环境可用下面的命令同时安装官网提供的 PHP 8.5 运行时和 Composer。
+需要 PHP **8.5.12 或更高版本**。全新环境可用下面的命令安装官网提供的 PHP 8.6 和 Composer。安装时选 `1` 为官方 origin（默认），选 `2` 为 RCMAKER 扩展运行时；回车或无交互终端默认 origin。
 
 Linux / macOS：
 
@@ -25,7 +25,7 @@ Windows PowerShell：
 irm https://rcmaker.runchance.com/download/install-php.ps1 | iex
 ```
 
-Windows 安装目录位于 `%LOCALAPPDATA%\rcmaker\bin`，不需要把 `php.exe` 复制到新项目。详细参数和单独安装 Composer 的方法见 [安装与启动](md/install.md)。
+Windows 安装目录位于 `%LOCALAPPDATA%\rcmaker\bin`，不需要把 `php.exe` 复制到新项目。无人值守指定运行时、安装目录以及单独安装 Composer 的方法见 [安装与启动](md/install.md)。
 
 ## 2. 创建项目
 

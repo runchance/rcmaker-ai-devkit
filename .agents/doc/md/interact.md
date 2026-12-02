@@ -39,14 +39,16 @@ NO_COLOR=1 php index.php interact
 
 ## 构建二进制程序
 
-选择 `1` 后依次设置：
+选择 `1` 后，首次打包进入选项向导；首次成功打包后会在项目 `config/build.conf` 保存完整打包选项。再次进入时先询问是否使用上次配置，选“是”直接构建，选“否”重新进入向导。取消或构建失败会保留上次成功的选项；配置损坏时会提示重新设置。
+
+构建统一使用 PHP 8.6，向导不再显示 PHP 版本选择。CLI 不启用 PHP 源码加密时自动使用官方 origin 运行时，PHP 源码加密或 Desktop 使用 RCMAKER 扩展运行时；静态资源加密不影响判断。向导包含以下设置：
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
 | 运行模式 | CLI | Desktop 模式把选定的静态应用打开在原生 WebView 窗口中 |
 | 目标操作系统 | `auto` | 自动识别，也可选择 Linux、macOS、Windows |
 | 目标架构 | `auto` | 自动识别，也可选择 `x86_64`、`aarch64` |
-| PHP 版本 | `8.5` | 当前已发布的 Micro 系列，直接显示；实际补丁版本需不低于 8.5.12 |
+| 本地 Micro SFX | 空 | CLI、Desktop 均支持；填写已有的目标平台 Micro 文件路径，留空则使用运行时仓库 |
 | 打包方式 | 完整 | 可切换按需打包，选择 PDF、拼音、Excel、验证码、模板引擎、邮件和二维码；确认后保存到 `config/build.php` |
 | 额外排除路径 | 空 | 在默认排除规则之外继续排除文件或目录，多个路径用英文逗号分隔 |
 | 源码加密 | 否 | 启用后使用构建机平台对应的 `rcmakerbeast` |
@@ -65,9 +67,11 @@ NO_COLOR=1 php index.php interact
 
 框架会自动处理 `phar.readonly=0`，不需要修改系统 `php.ini`。构建过程会校验平台、架构、Phar 入口和下载 ZIP 的内部文件名。
 
+构建默认 PHP 8.6，填写本地 `micro.sfx` 路径即可指定匹配的目标运行时；构建器检查文件的平台和架构。程序化构建可使用 `BuildBinary::execute()` 的 `micro-sfx => '/绝对路径/micro.sfx'` 选项。远端下载返回 HTTP 404 时，请先升级最新版 RCMAKER 框架。
+
 选择 Desktop 后，菜单会让你指定窗口首页。框架会用目标平台的 Micro 打包，并在静态页面就绪后打开窗口。应用配置、平台依赖和启动故障排查见 [打包桌面应用](md/desktop.md)。
 
-首次默认完整打包；再次构建沿用 `config/build.php` 的选择。按需打包会自动保留所选组件的共享依赖，不自动猜测业务用途，也不删除额外安装的 Composer 依赖。详见[按需打包与体积精简](md/build-components.md)。
+首次默认完整打包；首次成功后 `config/build.conf` 保存本次模式、平台与架构、组件、Micro 路径、排除、PHP/静态资源加密及 INI 等完整选项。该构建配置保存在源码项目中，不进入 PHAR。再次构建可选择沿用或重新配置，沿用时静态应用目录和密钥依项目当前配置重新读取。组件选择仍由 `config/build.php` 管理，按需打包会保留共享依赖，不删除业务安装的 Composer 包。详见 [按需打包与体积精简](md/build-components.md)。
 
 源码可以保持明文，直接构建加密静态资源的二进制；也可以沿用菜单 `6`，先单独加密目录。构建会认证已有密文并在副本中重新加密，不改原资源和原配置。包内专用 `config/static_assets_build.php` 保存本次配置与密钥绑定，仅在 PHAR 中生效；不要手工放回源码项目。路径、端口和预加载设置仍沿用原配置。PHP 文件不作为静态资源加密，原有 PHP 入口和 `enable_static_php` 行为保留；需要保护 PHP 使用独立的“源码加密”选项。
 
@@ -102,7 +106,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 - 旧 Windows 入口与便捷脚本：`windows.php`、`windows.bat`
 - `vendor/` 中依赖包附带的测试、示例、基准和文档目录
 - 本框架的项目生成模板、`bin/rcmaker` 及其 Composer 代理、初始化与迁移工具
-- 构建、下载、加密、服务注册等源码 CLI 工具；运行所需的 Banner、Windows 进程管理、文件工具和 PHP 版本检查保留，不能整目录删除 `Cli/`
+- 构建、下载、加密等源码 CLI 工具；运行所需的 Banner、Windows 进程管理、Linux `service` 命令、文件工具和 PHP 版本检查始终保留，不能整目录删除 `Cli/`
 - 客户配置与凭据：`.env`、`.env.*`、`auth.json`、`.npmrc`、`.netrc`、`.git-credentials` 等
 - 旧默认数据库：项目根的 `RCMAKER.db` 及 `-wal`、`-shm`、`-journal` 辅助文件，不删除原文件
 
@@ -114,7 +118,7 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 选择 `2` 后可以加密单个 PHP 文件或整个目录，并可继续下载运行时或生成单文件程序。
 
-只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具直接使用当前主机对应的 `rcmakerbeast`；同时下载独立 PHP 或生成单文件程序时，会询问目标系统和架构，当前运行时仓库提供 8.5 系列。下载菜单与框架最低要求是两回事，框架本身不限定在 8.5.x。
+只加密源码时，无需选择 PHP 版本、目标系统或目标架构。交互工具直接使用当前主机对应的 `rcmakerbeast`；同时下载独立 PHP 或生成单文件程序时，询问目标系统和架构，统一使用 PHP 8.6 的 RCMAKER 扩展运行时。已有匹配的本地 Micro 时，可以通过“构建二进制程序”的本地 Micro 与源码加密选项使用。
 
 主要配置包括：
 
@@ -123,7 +127,6 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 | 输入路径 | 必填，相对于项目根目录，也支持绝对路径 |
 | 输出路径 | 必填，菜单会根据输入自动给出建议路径 |
 | 目标平台与架构 | 仅下载运行时或生成单文件程序时显示；默认自动识别 |
-| PHP 版本 | 仅下载运行时或生成单文件程序时显示，当前提供 `8.5` 系列 |
 | 排除路径 | 仅目录模式显示，可排除文件或目录 |
 | 覆盖目标 | 默认关闭，防止误覆盖已有文件 |
 | 下载独立 PHP | 可将匹配的 `php` 或 `php.exe` 放在输出旁 |
@@ -136,33 +139,63 @@ Windows 可以直接双击 `build/rcmaker.exe`，也可以在终端运行 `build
 
 ## Linux systemd 服务
 
-选择 `3` 可以注册或移除 systemd 服务。该功能由 `RC\Cli\SystemdService` 实现，只在 Linux 显示实际配置流程。
+源码项目可以选择 `3` 注册或移除 systemd 服务，也可以使用独立的 `service` 命令。打包后的 Linux CLI 程序直接运行 `service`，无需源码项目、外部 PHP 或构建工具。
 
 ```shell
 sudo php index.php interact
 ```
 
-注册服务时可以选择：
+交互注册时可以选择：
 
 - 使用 PHP 执行项目 `index.php`
 - 使用已经构建的 `build/rcmaker.bin`
 - 服务名称
 - 服务运行用户
 - PHP 可执行文件绝对路径
+- 注册后是否立即启动
 
-框架会生成 `/etc/systemd/system/{name}.service`，执行 `systemctl daemon-reload` 并启用服务。修改系统前会再次要求确认。macOS 和 Windows 选择该功能时只会提示平台不支持，不会执行命令。
+交付二进制后，在最终部署位置执行：
 
-生成的路径会按 systemd 指令类型分别处理：`WorkingDirectory` 使用不带引号的绝对路径，`ExecStart`、`ExecReload` 和 `ExecStop` 的可执行文件路径使用命令行引号。例如二进制模式会生成：
+```shell
+# 预览服务内容，不写文件，也不启动服务
+./myapp.bin service install --name=myapp --user=app --dry-run
+
+# 注册、启用开机启动，并立即启动
+sudo ./myapp.bin service install --name=myapp --user=app --now
+
+./myapp.bin service status --name=myapp
+sudo systemctl reload myapp
+sudo systemctl restart myapp
+journalctl -u myapp -f
+
+# 停止、取消开机启动并移除服务文件
+sudo ./myapp.bin service uninstall --name=myapp
+```
+
+`app` 必须是已经存在的 Linux 用户，并且能读程序、写应用的运行目录和外部数据目录。服务名以小写字母开头，最长 20 个字符，可包含小写字母、数字、下划线和连字符。源码项目也支持 `php index.php service install ...`。
+
+注册生成 `/etc/systemd/system/{name}.service`，执行 `daemon-reload` 并启用开机启动；省略 `--now` 时不立即启动。重复注册同一应用可以更新服务配置；若移动目录或改名后需要更新已有服务，增加 `--replace`。该选项只允许替换 RCMAKER 标记的服务，其他应用的同名服务会被拒绝。更新运行中的服务后用 `systemctl restart` 使新配置生效。移除过程中停止或禁用失败会保留服务文件并返回失败。
+
+`service` 在应用 Worker、HTTP 和桌面窗口启动前处理。完整包和仅核心组件的包均保留此功能，`keep_cli_tools=false` 也可使用。Windows、macOS 执行安装会明确提示仅支持 Linux；Desktop 产物需改为 CLI 产物后安装系统后台服务。
+
+二进制自行注册时使用当前可执行文件的真实绝对路径，工作目录为程序所在目录，支持在构建后移动和改名。Workerman 服务的关键设置如下：
 
 ```ini
 Type=simple
-WorkingDirectory=/home/rcmaker
-ExecStart="/home/rcmaker/build/rcmaker.bin" start
-ExecReload="/home/rcmaker/build/rcmaker.bin" reload
-ExecStop="/home/rcmaker/build/rcmaker.bin" stop
+WorkingDirectory=/opt/myapp
+ExecStart="/opt/myapp/myapp.bin" start
+ExecReload="/bin/kill" -USR1 $MAINPID
+Environment=RCMAKER_SYSTEMD=1
+KillMode=mixed
+KillSignal=SIGQUIT
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=3
 ```
 
-当前交互工具使用 Type=simple，让 systemd 直接监督前台主进程，所以 ExecStart 不带 -d，也不生成 RemainAfterExit=yes。旧 Type=forking 模板不能只删除或添加 -d 来混用；升级已有服务时重新注册，并检查 systemctl cat 服务名中的实际内容。注册只启用开机启动，不会立刻启动服务；启动后查看 systemctl status 和 journalctl。
+服务使用 `Type=simple` 前台托管，`ExecStart` 不带 `-d`，`RCMAKER_SYSTEMD=1` 会阻止框架进行后台守护化。停止直接向 systemd 跟踪的主进程发信号，不依赖另一个进程读取 PID 文件：Workerman 使用 `SIGQUIT` 优雅停止，Swoole 使用 `SIGTERM`；重载一般使用 `SIGUSR1`，Swoole 协程池使用 `SIGUSR2`。主进程负责协调子进程退出，超过 60 秒后由 systemd 清理残留进程。
+
+主进程异常退出后按 `Restart=on-failure` 重试，单个 Worker 的重建仍由运行引擎负责。服务已启动不等于 HTTP 已完成初始化，应结合实际请求和日志确认。旧 `Type=forking` 模板请重新注册后用 `systemctl cat myapp` 核对；本页命令不需要 `RemainAfterExit=yes`。
 
 > **说明：**
 > systemd 的 `WorkingDirectory` 不能用命令行引号包裹。为兼容不同版本的 systemd，交互工具会拒绝包含空格、引号或反斜杠的项目路径；遇到这种情况，请先把项目移动到常规 Linux 绝对路径后再注册服务。
